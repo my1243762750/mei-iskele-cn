@@ -56,6 +56,34 @@ static class ReviewRegressionTests
         check(!TaskbarGuard.RestoreGeneration(owner, "old-generation", () => restored = true) && !restored, "Old watchdog cannot restore a newer generation");
         check(TaskbarGuard.RestoreGeneration(owner, "new-generation", () => restored = true) && restored, "Matching watchdog can restore its generation");
 
+        var desktopOwner = Path.Combine(root, "desktop-owner.txt");
+        bool? desktopVisible = true;
+        bool explorerAvailable = true;
+        bool SetVisibility(bool visible)
+        {
+            if (!explorerAvailable) return false;
+            desktopVisible = visible;
+            return true;
+        }
+        void ApplyDesktop(string generation, bool hide) =>
+            TaskbarGuard.ApplyDesktopIcons(desktopOwner, generation, hide, () => desktopVisible, SetVisibility);
+        ApplyDesktop("first", true);
+        check(desktopVisible == false && File.ReadAllText(desktopOwner) == "first", "Hiding visible desktop icons records recovery ownership");
+        desktopVisible = true; // An Explorer restart recreates the visible icon list.
+        ApplyDesktop("second", true);
+        ApplyDesktop("first", false);
+        check(desktopVisible == false && File.ReadAllText(desktopOwner) == "second", "An older session cannot reveal the new session's desktop icons");
+        explorerAvailable = false;
+        ApplyDesktop("second", false);
+        check(File.Exists(desktopOwner), "An unavailable desktop keeps the icon recovery marker for retry");
+        explorerAvailable = true;
+        ApplyDesktop("second", false);
+        check(desktopVisible == true && !File.Exists(desktopOwner), "Disabling desktop hiding restores previously visible icons");
+        desktopVisible = false;
+        ApplyDesktop("third", true);
+        ApplyDesktop("third", false);
+        check(desktopVisible == false && !File.Exists(desktopOwner), "Icons already hidden before startup stay hidden after the session");
+
         // Run asynchronous cache fixtures without a WPF synchronization context or external network.
         Task.Run(async () =>
         {

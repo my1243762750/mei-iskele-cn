@@ -86,6 +86,8 @@ class SettingsWindow : PanelWindow
             Switch(S.LockDock, false, i => { S.LockDock = i == 1; S.Save(); })));
         p.Children.Add(Row("Windows görev çubuğu", "Iskele açıkken gizlenir; kapatınca geri gelir",
             Ui.Segmented(["Gizle", "Göster"], S.HideTaskbar ? 0 : 1, i => { S.HideTaskbar = i == 0; Apply(); })));
+        p.Children.Add(Row("Masaüstü simgeleri", "Iskele açıkken masaüstü simgelerini gizle",
+            Ui.Segmented(["Gizle", "Göster"], S.HideDesktopIcons ? 0 : 1, i => { S.HideDesktopIcons = i == 0; Apply(); })));
         p.Children.Add(Row("Gizli görev çubuğu", "Tamamen gizli ya da imleç ekranın alt kenarına değince görünsün",
             Ui.Segmented(["Gizli", "Otomatik gizle"], S.TaskbarMode == "autohide" ? 1 : 0, i => { S.TaskbarMode = i == 1 ? "autohide" : "hidden"; Apply(); })));
         p.Children.Add(Row("Görev çubuğu alanı", "Koru: ekran alanı değişmez, masaüstü simgeleri ve pencereler yerinden oynamaz · Kullan: pencereler tüm ekranı kaplar (düzen bir kez değişir)",

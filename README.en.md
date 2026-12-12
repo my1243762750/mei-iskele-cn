@@ -8,7 +8,8 @@ An open-source dock for Windows 10 and 11, based on [Iskele v1.0.3](https://gith
 
 - **Categories.** Open the folder next to Start to reach grouped apps, files, folders, and Windows shell locations. Entries show their icons as menus open. The category manager can import a Pickets `layout.json`.
 - **App switching.** Pin apps, switch between their windows, and view window previews. Hover magnification stays active across gaps between icons and eases back when the pointer leaves the dock.
-- **Dock layouts and widgets.** Use a bar or a floating layout at the top or bottom of the screen. Add widgets for clocks, media controls, weather, or system status. The Windows taskbar stays visible by default.
+- **Dock layouts and widgets.** Use a bar or a floating layout at the top or bottom of the screen. Add widgets for clocks, media controls, weather, or system status.
+- **Desktop and taskbar.** New installations hide Windows desktop icons and the native taskbar while the dock runs. Quitting restores their prior visibility. Both settings are available in the dock's Visibility menu.
 
 ## Install
 

@@ -31,6 +31,7 @@ Visibility|可见性
 Always visible|始终显示
 Auto|自动
 Hide Windows taskbar|隐藏 Windows 任务栏
+Hide desktop icons while the dock is running|Dock 运行时隐藏桌面图标
 Quit Iskele-CN|退出 Iskele-CN
 New window|新建窗口
 Pin to Dock|固定到 Dock

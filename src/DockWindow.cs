@@ -382,6 +382,7 @@ class DockWindow : Window
     public void ApplySettings()
     {
         Theme.Apply(S.Theme);
+        TaskbarGuard.SetDesktopIconsHidden(S.HideDesktopIcons);
         ApplyTaskbar();
         UpdateGlass();
         Build();
@@ -411,11 +412,16 @@ class DockWindow : Window
             try { s.Widget.Tick(now); } catch (Exception ex) { App.Log(ex); }
         }
         if (Balloon) UpdateIsland(now);
-        // Explorer bazı durumlarda görev çubuğunu yeniden gösterebilir; geri gizle.
-        if (S.HideTaskbar && tickCount % 2 == 0 && !force)
+        // Explorer can recreate the desktop and taskbar while the Dock is running.
+        if (tickCount % 2 == 0 && !force)
         {
-            var tray = Native.FindWindow("Shell_TrayWnd", null);
-            if ((tray != IntPtr.Zero && Native.IsWindowVisible(tray) && !tbRevealed && !TrayWidget.Open_) || (WantFullArea && !FullAreaActive())) ApplyTaskbar();
+            if (S.HideDesktopIcons && DesktopIcons.ReadVisibility() == true)
+                TaskbarGuard.SetDesktopIconsHidden(true);
+            if (S.HideTaskbar)
+            {
+                var tray = Native.FindWindow("Shell_TrayWnd", null);
+                if ((tray != IntPtr.Zero && Native.IsWindowVisible(tray) && !tbRevealed && !TrayWidget.Open_) || (WantFullArea && !FullAreaActive())) ApplyTaskbar();
+            }
         }
     }
 
@@ -677,6 +683,7 @@ class DockWindow : Window
         RegisterShellHookWindow(hwnd);
         taskbarCreatedMsg = Native.RegisterWindowMessage("TaskbarCreated");
 
+        TaskbarGuard.SetDesktopIconsHidden(S.HideDesktopIcons);
         ApplyTaskbar();
         SetPos();
         UpdateGlass();
@@ -800,6 +807,7 @@ class DockWindow : Window
         {
             // Explorer yeniden başladı: görev çubuğunu yeniden gizle, kendimizi yeniden kaydet.
             registered = false;
+            TaskbarGuard.SetDesktopIconsHidden(S.HideDesktopIcons);
             ApplyTaskbar();
             Build();
             SetPos();
@@ -895,6 +903,7 @@ class DockWindow : Window
         visibility.Items.Add(Choice("Otomatik",Balloon?!S.BalloonAlwaysOpen:S.AutoHide,()=>{if(Balloon)S.BalloonAlwaysOpen=false;else S.AutoHide=true;S.Save();ApplySettings();}));
         visibility.Items.Add(new Separator());
         visibility.Items.Add(Choice("Windows görev çubuğunu gizle",S.HideTaskbar,()=>{S.HideTaskbar=!S.HideTaskbar;S.Save();ApplySettings();}));
+        visibility.Items.Add(Choice("Iskele açıkken masaüstü simgelerini gizle",S.HideDesktopIcons,()=>{S.HideDesktopIcons=!S.HideDesktopIcons;S.Save();ApplySettings();}));
         m.Items.Add(visibility);
         m.Items.Add(Choice("Dock'u kilitle",S.LockDock,()=>{S.LockDock=!S.LockDock;S.Save();}));
         m.Items.Add(new Separator());

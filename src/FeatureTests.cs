@@ -14,7 +14,11 @@ static class FeatureTests
             Settings.NoSave = true;
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             Theme.LoadStyles(); Theme.Apply("midnight");
-            Check(new Settings().Language == "zh-CN" && !new Settings().HideTaskbar, "Chinese and Windows taskbar coexistence on a clean install");
+            var defaults = new Settings();
+            Check(defaults.Language == "zh-CN" && defaults.HideTaskbar && defaults.HideDesktopIcons, "Clean install starts in Simplified Chinese and hides Windows shell surfaces");
+            // Offline scenes must not change the interactive user's desktop.
+            App.Settings.HideTaskbar = false;
+            App.Settings.HideDesktopIcons = false;
             App.Settings.Language = Localization.DefaultLanguage;
             Check(Localization.T("Ayarlar") == "设置" && Tr.C.Name == "zh-CN", "Chinese lookup and culture");
             Check(Localization.F("'{0}' bulunamadı", "天津") == "找不到城市「天津」。", "Chinese formatted text retains the city name");

@@ -17,7 +17,7 @@ static class Program
         // "Iskele.exe --restore": görev çubuğunu her koşulda geri getirir (acil durum).
         if (args.Length > 0 && args[0] == "--restore")
         {
-            TaskbarGuard.Restore(force: true);
+            TaskbarGuard.RestoreShell(force: true);
             return 0;
         }
 
@@ -72,7 +72,7 @@ static class Program
             return 0;
         }
 
-        TaskbarGuard.Restore();   // önceki oturum çöktüyse kalan durumu temizle
+        TaskbarGuard.RestoreShell(); // Recover shell windows left hidden by an earlier session.
         new App().Run();
         return 0;
     }

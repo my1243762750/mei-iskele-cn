@@ -17,7 +17,8 @@ partial class Settings
     public double GlassHighlight { get; set; } = 0.65;
     public double HoverResponseMs { get; set; } = InteractionTiming.DefaultDelay;
     public bool FullWidth { get; set; }
-    public bool HideTaskbar { get; set; } = false;
+    public bool HideTaskbar { get; set; } = true;
+    public bool HideDesktopIcons { get; set; } = true;
     public bool Clock24 { get; set; } = true;
     public bool Previews { get; set; } = true;
     public bool HideIdleMedia { get; set; } = true;

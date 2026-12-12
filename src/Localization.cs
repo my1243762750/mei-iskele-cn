@@ -68,6 +68,7 @@ Görünürlük|Visibility
 Her zaman açık|Always visible
 Otomatik|Auto
 Windows görev çubuğunu gizle|Hide Windows taskbar
+Iskele açıkken masaüstü simgelerini gizle|Hide desktop icons while the dock is running
 İskele’yi kapat|Quit Iskele-CN
 Yeni pencere aç|New window
 Dock'a sabitle|Pin to Dock

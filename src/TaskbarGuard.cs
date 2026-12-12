@@ -71,9 +71,14 @@ static class TaskbarGuard
     }
 
     static string OwnerFile => Path.Combine(Settings.Dir, "taskbar-owner.txt");
+    static string DesktopOwnerFile => Path.Combine(Settings.Dir, "desktop-icons-owner.txt");
     // Ownership check and restore are one locked operation, including late ProcessExit.
     public static void RestoreOwned(string generation) => Locked(() =>
-        RestoreGeneration(OwnerFile, generation, () => RestoreCore(false)));
+    {
+        RestoreGeneration(OwnerFile, generation, () => RestoreCore(false));
+        RestoreGeneration(DesktopOwnerFile, generation, () => RestoreDesktopIcons(DesktopOwnerFile, DesktopIcons.SetVisibility));
+        return 0;
+    });
     internal static bool RestoreGeneration(string ownerFile, string generation, Action restore)
     {
         var owner = File.Exists(ownerFile) ? File.ReadAllText(ownerFile).Trim() : "";
@@ -84,6 +89,43 @@ static class TaskbarGuard
     public static void Hide(bool keepSpace) => Locked(() => { HideCore(keepSpace); return 0; });
 
     public static void Restore(bool force = false) => Locked(() => { RestoreCore(force); return 0; });
+
+    public static void RestoreShell(bool force = false) => Locked(() =>
+    {
+        RestoreCore(force);
+        RestoreDesktopIcons(DesktopOwnerFile, DesktopIcons.SetVisibility);
+        return 0;
+    });
+
+    public static void SetDesktopIconsHidden(bool hidden) => Locked(() =>
+    {
+        ApplyDesktopIcons(DesktopOwnerFile, Program.SessionGeneration, hidden, DesktopIcons.ReadVisibility, DesktopIcons.SetVisibility);
+        return 0;
+    });
+
+    internal static void ApplyDesktopIcons(string stateFile, string generation, bool hidden,
+        Func<bool?> readVisibility, Func<bool, bool> setVisibility)
+    {
+        if (!hidden)
+        {
+            RestoreGeneration(stateFile, generation, () => RestoreDesktopIcons(stateFile, setVisibility));
+            return;
+        }
+
+        bool? visible = readVisibility();
+        bool hasState = File.Exists(stateFile);
+        if (visible == null || (visible == false && !hasState)) return;
+
+        // Only record ownership when icons were visible before the Dock hid them.
+        if (!hasState || File.ReadAllText(stateFile) != generation)
+            AtomicFile.Write(stateFile, generation, backup: false);
+        if (visible == true) setVisibility(false);
+    }
+
+    static void RestoreDesktopIcons(string stateFile, Func<bool, bool> setVisibility)
+    {
+        if (File.Exists(stateFile) && setVisibility(true)) File.Delete(stateFile);
+    }
 
     static string AreaFile => Path.Combine(Settings.Dir, "workarea-state.txt");
 

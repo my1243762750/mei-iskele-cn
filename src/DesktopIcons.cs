@@ -36,6 +36,24 @@ static class DesktopIcons
         return view == IntPtr.Zero ? IntPtr.Zero : Native.FindWindowEx(view, IntPtr.Zero, "SysListView32", null);
     }
 
+    // Use the list's own visibility style so covered desktop windows do not look hidden.
+    static bool Visible(IntPtr list) => (Native.GetWindowLongPtr(list, -16 /* GWL_STYLE */).ToInt64() & 0x10000000 /* WS_VISIBLE */) != 0;
+
+    public static bool? ReadVisibility()
+    {
+        var list = ListView();
+        return list == IntPtr.Zero ? null : Visible(list);
+    }
+
+    public static bool SetVisibility(bool visible)
+    {
+        var list = ListView();
+        if (list == IntPtr.Zero) return false;
+        // Change only the current Explorer window, leaving the system preference intact.
+        if (Visible(list) != visible) Native.ShowWindow(list, visible ? Native.SW_SHOWNA : Native.SW_HIDE);
+        return ReadVisibility() == visible;
+    }
+
     /// <summary>Simgeler, liste sırasıyla (ad, konum). Okunamazsa boş liste.</summary>
     public static List<(string Name, int X, int Y)> Save()
     {
