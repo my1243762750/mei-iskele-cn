@@ -1,61 +1,79 @@
 # mei-iskele-cn
 
-Keep apps, desktop categories and widgets together in one Windows dock.
+Keep apps, desktop categories and widgets together in one dock.
 
-**Current version 1.2.6** · Windows 10 / 11 x64 · Simplified Chinese by default
+**1.2.6** · Windows 10 / 11 x64 · Simplified Chinese by default
 
-[简体中文](README.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/my1243762750/mei-iskele-cn/issues)
+[简体中文](README.md) · [Changelog](CHANGELOG.md) · [Build guide](docs/DEVELOPMENT.md#build-and-test) · [Report an issue](https://github.com/my1243762750/mei-iskele-cn/issues)
 
-![Dock with apps, categories, screen time and system status](docs/media/mei-iskele-cn/v1.2.6/dock-overview.png)
+![Dock overview with category access, screen time, system status and clock](docs/media/mei-iskele-cn/v1.2.6/dock-overview.png)
 
 ## 1. Install and start
 
-Currently, [build the installer from source](docs/DEVELOPMENT.md#build-and-test), then run `dist/IskeleCNSetup-1.2.6.exe`. Windows lists the app as **Iskele-CN**.
+[Build the installer](docs/DEVELOPMENT.md#build-and-test), run `dist/IskeleCNSetup-1.2.6.exe`, then start **Iskele-CN**.
 
-For English, open **设置 → 常规 → 界面语言 → English**. New installations hide desktop icons and the Windows taskbar while the dock runs. Both options are available under **Settings → Dock**.
+## 2. Create a category and add items
 
-![Dock preferences, including desktop icon and Windows taskbar visibility](docs/media/mei-iskele-cn/v1.2.6/dock-settings.png)
+**Click the folder beside Start → Manage categories…**
 
-## 2. Organize desktop items
+**① Choose New category, enter a name → Save.**
 
-**Folder icon → Manage categories… → New category → enter a name → Save.**
+![Enter a name and save the new category](docs/media/mei-iskele-cn/v1.2.6/category-create.png)
 
-![Creating a category in the current manager](docs/media/mei-iskele-cn/v1.2.6/category-create.png)
+**② The new category is selected → choose Add files… or Add folder…**
 
-Select a category and choose **Add files…** or **Add folder…**, or drop items into its list. Double-click an item to open it.
+![New empty category with file and folder buttons at the bottom](docs/media/mei-iskele-cn/v1.2.6/category-empty.png)
 
-![Category manager with native file and Windows system icons](docs/media/mei-iskele-cn/v1.2.6/categories-zh-CN.png)
+**③ Double-click an item to open it. Files can also be dropped into the list.**
 
-Rename or remove the category at the top right. To migrate a Pickets layout, choose **Import Pickets categories…** at the bottom left and select `layout.json`.
+![Native item icons with rename and remove actions at the top right](docs/media/mei-iskele-cn/v1.2.6/categories-zh-CN.png)
 
-## 3. Choose widgets and magnification
+For a Pickets layout, choose **Import Pickets categories…** and select `layout.json`.
 
-**Right-click an empty dock area → Edit widgets…**. Click a card to add or remove it and use its arrow for options. Find hover magnification under **Apps & Files → Applications**. There are 79 built-in widgets.
+## 3. Hide desktop icons and the Windows taskbar
 
-![Widget catalog and app magnification options](docs/media/mei-iskele-cn/v1.2.6/widget-settings.png)
+**Right-click an empty dock area → Settings… → Dock → set both options to Hide.**
 
-Click **Screen time** in the dock to see daily, hourly and per-app usage.
+![Taskbar and desktop icon visibility options in Dock settings](docs/media/mei-iskele-cn/v1.2.6/dock-settings.png)
+
+New installations enable both options. Quitting restores the previous visibility.
+
+## 4. Add widgets and adjust magnification
+
+**Right-click an empty dock area → Edit widgets… → click a card to add it, or its arrow to configure it.**
+
+Find magnification under **Apps & Files → Applications → Hover magnification**.
+
+![Catalog of 79 widgets with magnification settings in the Applications card](docs/media/mei-iskele-cn/v1.2.6/widget-settings.png)
+
+**Click Screen time in the dock → view daily, hourly and per-app usage.**
 
 <p align="center">
-  <img src="docs/media/mei-iskele-cn/v1.2.6/screen-time.png" alt="Screen time detail panel" width="410" />
+  <img src="docs/media/mei-iskele-cn/v1.2.6/screen-time.png" alt="Screen time panel with daily and hourly charts and app usage" width="410" />
 </p>
 
-## 4. Personalize the appearance
+## 5. Change the theme
 
-**Right-click an empty dock area → Settings… → Appearance** to change theme, accent, size and spacing.
+**Settings… → Appearance → choose theme, accent and size.**
 
-![Appearance preferences](docs/media/mei-iskele-cn/v1.2.6/appearance.png)
+![Appearance settings with theme, accent, size and spacing](docs/media/mei-iskele-cn/v1.2.6/appearance.png)
 
-The category manager follows the selected theme.
+The category manager follows the theme.
 
 ![Category manager in the light theme](docs/media/mei-iskele-cn/v1.2.6/categories-light.png)
 
-<sub>Images show the 1.2.6 interface in Simplified Chinese, rendered with sample categories, files and usage data.</sub>
+<details>
+<summary>Language, startup, quitting and uninstalling</summary>
 
-## Quit, uninstall and develop
+**设置… → 常规 → 界面语言 → English** switches to English. The same page has the Windows sign-in startup option.
 
-- **Quit** from the dock's context menu to restore desktop icon and taskbar visibility.
-- **Uninstall** via Windows Settings → Apps → Installed apps → Iskele-CN.
-- **Develop** with the [build and test guide](docs/DEVELOPMENT.md#build-and-test).
+![General preferences with language and startup options](docs/media/mei-iskele-cn/v1.2.6/general-settings.png)
+
+- Quit using **Quit Iskele-CN** in the dock's context menu.
+- Uninstall via Windows Settings → Apps → Installed apps → Iskele-CN.
+
+</details>
+
+<sub>All 10 images show the 1.2.6 interface in Simplified Chinese, rendered with sample categories, files and usage data. Click an image to enlarge it.</sub>
 
 Based on [Iskele v1.0.3](https://github.com/iskele-dock/iskele/tree/c5b662dc2672da15b61995e727605bfa72f8eb17). Upstream history and copyright notices are retained. Distributed under [GPL-3.0](LICENSE), with [third-party notices](THIRD-PARTY-NOTICES.md).

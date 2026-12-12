@@ -1,3 +1,5 @@
-# mei-iskele-cn 简体中文说明
+# mei-iskele-cn 简体中文图解
 
-请参阅 [项目主页](README.md)。[更新记录](CHANGELOG.md)和[构建指南](docs/DEVELOPMENT.md)也提供简体中文说明。
+在[项目首页](README.md)查看 **1.2.6 图解使用指南**，按图片完成安装、分类、小组件和外观设置。
+
+[更新记录](CHANGELOG.md) · [构建与测试](docs/DEVELOPMENT.md)
