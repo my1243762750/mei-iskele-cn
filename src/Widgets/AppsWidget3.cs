@@ -150,7 +150,8 @@ partial class AppsWidget
             foreach (var item in e.Group!.Items)
             {
                 if (Uwp.IsPath(item) ? key == "aumid:" + Uwp.AumidFromPath(item).ToLowerInvariant() :
-                    (Target(item) is { Length: > 0 } t && t.Equals(exe, StringComparison.OrdinalIgnoreCase)) ||
+                    (Target(item) is { Length: > 0 } t &&
+                        (t.Equals(exe, StringComparison.OrdinalIgnoreCase) || IsStarterFor(t, exe))) ||
                     (MatchNameFor(item) is { Length: > 0 } mn && mn.Equals(exeName, StringComparison.OrdinalIgnoreCase)))
                     return e;
             }
@@ -343,12 +344,12 @@ partial class AppsWidget
         {
             m.Items.Add(DockWindow.Item("Son kullanılanlar", () => { }, enabled: false));
             foreach (var (title, path) in recent)
-                m.Items.Add(DockWindow.Item("   " + (title.Length > 42 ? title[..42] + "…" : title), () => App.Open(path)));
+                m.Items.Add(DockWindow.Item("   " + (title.Length > 42 ? title[..42] + "…" : title), () => App.Open(path), translate: false));
             m.Items.Add(new Separator());
         }
         if (tasks.Count > 0)
         {
-            foreach (var (title, run) in tasks) m.Items.Add(DockWindow.Item(title, run));
+            foreach (var (title, run) in tasks) m.Items.Add(DockWindow.Item(title, run, translate: false));
             m.Items.Add(new Separator());
         }
     }
@@ -499,6 +500,12 @@ partial class AppsWidget
     Point magnifyCursor;
     bool magnifyHover, magnifyRendering;
     long magnifyLastFrame;
+    long? magnifyOutsideSince;
+    static readonly TimeSpan MagnifyExitDelay = TimeSpan.FromMilliseconds(65);
+    readonly DispatcherTimer magnifyPointerTimer = new(DispatcherPriority.Input)
+    {
+        Interval = TimeSpan.FromMilliseconds(20),
+    };
 
     // Compact cosine-squared kernel: zero slope at both the peak and the edge.
     internal static double MagnifyWeight(double distance, double radius)
@@ -540,9 +547,47 @@ partial class AppsWidget
         var dock = preview ?? Window.GetWindow(this) as DockWindow;
         if (App.Settings.Magnify <= 1.01 || dock == null || appDrag != null) { ClearMagnify(); return; }
         magnifyDock = dock;
-        magnifyCursor = cursorInRow;
-        magnifyHover = true;
-        StartMagnifyFrames();
+        if (UpdateMagnifyPointer(cursorInRow, System.Diagnostics.Stopwatch.GetTimestamp()))
+            StartMagnifyFrames();
+        if (preview == null && !magnifyPointerTimer.IsEnabled) magnifyPointerTimer.Start();
+    }
+
+    bool UpdateMagnifyPointer(Point point, long timestamp)
+    {
+        // Keep the hover region tied to the unscaled row. Gaps and transparent
+        // pixels in the animation should not change whether the pointer is inside.
+        const double edgeTolerance = 4;
+        double height = DockWindow.MagnifyExtra;
+        double side = Math.Ceiling(2 * TileWidth * (App.Settings.Magnify - 1)) + edgeTolerance;
+        var bounds = new Rect(-side, DockWindow.IsTop ? -edgeTolerance : -height - edgeTolerance,
+            row.ActualWidth + side * 2, row.ActualHeight + height + edgeTolerance * 2);
+        if (bounds.Contains(point))
+        {
+            magnifyOutsideSince = null;
+            bool changed = !magnifyHover || point.X != magnifyCursor.X;
+            magnifyHover = true;
+            magnifyCursor = point;
+            return changed;
+        }
+        if (!magnifyHover) return false;
+        magnifyOutsideSince ??= timestamp;
+        if (System.Diagnostics.Stopwatch.GetElapsedTime(magnifyOutsideSince.Value, timestamp) < MagnifyExitDelay)
+            return false;
+        magnifyHover = false;
+        return true;
+    }
+
+    void TrackMagnifyPointer()
+    {
+        if (magnifyDock is not { IsFullscreenHidden: false } || appDrag != null || App.Settings.Magnify <= 1.01 ||
+            !row.IsVisible || PresentationSource.FromVisual(row) == null)
+        {
+            ClearMagnify();
+            return;
+        }
+        if (Native.GetCursorPos(out var cursor) &&
+            UpdateMagnifyPointer(row.PointFromScreen(new Point(cursor.X, cursor.Y)), System.Diagnostics.Stopwatch.GetTimestamp()))
+            StartMagnifyFrames();
     }
 
     void StartMagnifyFrames()
@@ -575,6 +620,8 @@ partial class AppsWidget
         var states = new List<MagnifiedTile>();
         foreach (FrameworkElement tile in row.Children)
         {
+            // Navigation buttons are stable anchors while nearby application icons grow.
+            if (tile == startButton || tile == categoriesButton) continue;
             if (tile.ActualWidth <= 0 || tile is not Border { Child: FrameworkElement source }) continue;
             var center = tile.TranslatePoint(new Point(tile.ActualWidth / 2, 0), row).X;
             double weight = magnifyHover ? MagnifyWeight(magnifyCursor.X - center, TileWidth * 2.4) : 0;
@@ -604,14 +651,21 @@ partial class AppsWidget
             states.Add(state);
         }
         double extra = states.Sum(s => s.Source.ActualWidth * (s.Amount - 1));
+        double centerShift = extra / 2;
+        if (states.Count > 0 && categoriesButton is { } navigation)
+        {
+            double navRight = navigation.TranslatePoint(new Point(navigation.ActualWidth, 0), dock.RootGrid).X;
+            var first = states[0];
+            double firstLeft = first.Source.TranslatePoint(new Point(), dock.RootGrid).X + first.Bounds.X * first.Amount;
+            centerShift = Math.Min(centerShift, Math.Max(0, firstLeft - navRight));
+        }
         double before = 0;
         foreach (var state in states)
         {
-            var tile = state.Tile;
             var pos = state.Source.TranslatePoint(new Point(0, 0), dock.RootGrid);
             double growth = state.Source.ActualWidth * (state.Amount - 1);
             // Share the added width evenly: neighbors separate rather than overlap.
-            state.Offset.X = before + growth / 2 - extra / 2;
+            state.Offset.X = before + growth / 2 - centerShift;
             state.Offset.Y = (DockWindow.IsTop ? 1 : -1) * F(2) * (state.Amount - 1) / Math.Max(0.01, max - 1);
             before += growth;
             state.Scale.ScaleX = state.Scale.ScaleY = state.Amount;
@@ -625,7 +679,9 @@ partial class AppsWidget
     void ClearMagnify()
     {
         StopMagnifyFrames();
+        magnifyPointerTimer.Stop();
         magnifyHover = false;
+        magnifyOutsideSince = null;
         foreach (var state in magnified.Values)
         {
             state.Tile.Opacity = state.OriginalOpacity;
@@ -638,7 +694,7 @@ partial class AppsWidget
     void AttachMagnify()
     {
         row.MouseMove += (_, e) => Magnify(e.GetPosition(row));
-        row.MouseLeave += (_, _) => { magnifyHover = false; if (magnified.Count > 0) StartMagnifyFrames(); };
+        magnifyPointerTimer.Tick += (_, _) => TrackMagnifyPointer();
         Unloaded += (_, _) => ClearMagnify();
     }
 

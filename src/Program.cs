@@ -4,12 +4,14 @@ namespace Iskele;
 
 static class Program
 {
+    internal const string DockMutex = @"Local\Iskele.Dock";
     // Unique owner token passed to this instance's watchdog.
     internal static readonly string SessionGeneration = Guid.NewGuid().ToString("N");
     [STAThread]
     static int Main(string[] args)
     {
         if (args.Length > 1 && args[0] == "--feature-tests") return FeatureTests.Run(args[1]);
+        if (args.Length == 3 && args[0] == "--import-pickets") return DockCategories.ImportFromCommandLine(args[1], args[2]);
         if (args.Length > 1 && args[0] == "--tray-probe") return TrayWidget.Probe(args[1]); // Explicit native verification.
 
         // "Iskele.exe --restore": görev çubuğunu her koşulda geri getirir (acil durum).
@@ -62,8 +64,13 @@ static class Program
             return 0;
         }
 
-        using var mutex = new Mutex(true, @"Local\Iskele.Dock", out bool first);
-        if (!first) return 0;
+        // Both editions control the same Windows taskbar and global shortcuts.
+        using var mutex = new Mutex(true, DockMutex, out bool first);
+        if (!first)
+        {
+            MessageBox.Show(Localization.T("Exit the running Iskele or Iskele-CN before starting this copy."), Product.Name, MessageBoxButton.OK, MessageBoxImage.Information);
+            return 0;
+        }
 
         TaskbarGuard.Restore();   // önceki oturum çöktüyse kalan durumu temizle
         new App().Run();
@@ -168,7 +175,6 @@ class App : Application
         followTimer.Start();
         DockRecovery.Start();
         Automations.Start();
-        Updater.Start();
         Performance.Start();
 
         // Geliştirici testi: ISKELE_OPEN=settings | picker

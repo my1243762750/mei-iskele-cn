@@ -1,4 +1,4 @@
-﻿// Iskele kurulum programı.
+// Iskele kurulum programı.
 // Windows'un yerleşik .NET Framework derleyicisi (csc.exe, C# 5) ile derlenir; bu yüzden
 // string interpolation, ?. ve benzeri yeni dil özellikleri bilerek kullanılmaz.
 //
@@ -19,17 +19,22 @@ using Microsoft.Win32;
 
 static class Setup
 {
-    const string Version = "1.0.3";
-    const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Iskele";
+    const string Version = "1.2.2";
+    const string ProductName = "Iskele-CN";
+    const string ProcessName = "IskeleCN";
+    const string AppExe = ProcessName + ".exe";
+    const string SetupExe = "IskeleCNSetup.exe";
+    const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + ProductName;
+    const string TemporaryUninstallerPrefix = "IskeleCN-uninstall-";
 
 
-    static string Root { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Iskele"); } }
-    static string DataDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Iskele"); } }
-    static string StartMenuLink { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Iskele.lnk"); } }
+    static string Root { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", ProductName); } }
+    static string DataDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductName); } }
+    static string StartMenuLink { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), ProductName + ".lnk"); } }
 
     // Installer language is selectable; remember it for uninstall.
-    static bool English = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "tr";
-    static string L(string tr, string en) { return English ? en : tr; }
+    static string Language = "zh-CN";
+    static string NormalizeLanguage(string value) { return value == "en" || value == "tr" ? value : "zh-CN"; }
     static readonly System.Collections.Generic.Dictionary<string, string> Translations = new System.Collections.Generic.Dictionary<string, string>
     {
         { "Iskele · Kurulum", "Iskele · Setup" },
@@ -59,6 +64,7 @@ static class Setup
         { "Runtime’ı kurduktan sonra Kur / Güncelle düğmesine yeniden basın.", "After installing the runtime, click Install / Update again." },
         { ".NET 9 Desktop Runtime bulunamadı. İndirme sayfası açılsın mı?", ".NET 9 Desktop Runtime was not found. Open the download page?" },
         { "Kurulum tamamlanamadı", "Installation could not be completed" },
+        { "Kurulum zaten çalışıyor.", "Another setup operation is already running." },
         { "Sorunu giderdikten sonra yeniden deneyebilirsiniz.", "Resolve the problem, then try again." },
         { "Yeniden dene", "Try again" },
         { "Iskele şu anda açık. Önce dock'a sağ tıklayıp Çıkış yapın, sonra kurulumu tekrar deneyin.", "Iskele is running. Right-click the dock and choose Exit, then retry setup." },
@@ -74,35 +80,77 @@ static class Setup
         { " Kişisel ayarlar korundu.", " Personal settings were kept." },
         { "Geçersiz arşiv yolu.", "Invalid archive path." }
     };
-    static string T(string text)
+    static readonly System.Collections.Generic.Dictionary<string, string> Chinese = new System.Collections.Generic.Dictionary<string, string>
     {
-        string translated;
-        return English && Translations.TryGetValue(text, out translated) ? translated : text;
+        { "Iskele · Setup", "安装 Iskele-CN" },
+        { "Iskele Setup", "Iskele-CN 安装程序" },
+        { "Your desktop, your way.", "简体中文 Windows Dock" },
+        { "Windows 10 / 11  ·  Version ", "Windows 10 / 11  ·  版本 " },
+        { "Iskele dock preview", "Iskele-CN Dock 预览" },
+        { "Install Iskele", "安装 Iskele-CN" },
+        { "A widget dock that replaces the Windows taskbar.", "在桌面上固定应用、切换窗口和使用小组件。" },
+        { "Installs for this user only. No administrator permission required.", "仅为当前用户安装，无需管理员权限。" },
+        { "Required .NET components are included.", "安装包已包含所需的 .NET 组件。" },
+        { "Installation folder", "安装位置" },
+        { "Launch Iskele after installation", "完成后启动 Iskele-CN" },
+        { "Open source · GPL-3.0", "开源 · GPL-3.0" },
+        { "Install / Update", "安装 / 更新" },
+        { "Could not launch Iskele. You can try again from the Start menu.", "无法启动 Iskele-CN。可从开始菜单重试。" },
+        { "Installing…", "正在安装…" },
+        { "Installing Iskele", "正在安装 Iskele-CN" },
+        { "Preparing files. Please keep this window open.", "正在准备文件，请保持此窗口开启。" },
+        { "Iskele is ready", "Iskele-CN 已就绪" },
+        { "Installation complete. You can find Iskele in the Start menu.", "安装完成。可从开始菜单打开 Iskele-CN。" },
+        { "Uninstall from Iskele Settings > General or Windows Settings > Apps.", "可在 Iskele-CN「设置 > 常规」或 Windows「设置 > 应用」中卸载。" },
+        { "Installation completed successfully.", "安装成功。" },
+        { "Finish", "完成" },
+        { "Installation could not be completed", "安装未完成" },
+        { "Another setup operation is already running.", "另一个安装或卸载操作正在运行。" },
+        { "Resolve the problem, then try again.", "处理错误后重试。" },
+        { "Try again", "重试" },
+        { "Iskele is running. Right-click the dock and choose Exit, then retry setup.", "Iskele-CN 正在运行。请右键点击 Dock 并选择「退出」，然后重试安装。" },
+        { "Uninstall Iskele from this computer?", "要从这台电脑卸载 Iskele-CN 吗？" },
+        { "Invalid uninstall command.", "无效的卸载命令。" },
+        { "Iskele is still running. Right-click the dock and choose Exit, then retry uninstalling.", "Iskele-CN 仍在运行。请右键点击 Dock 并选择「退出」，然后重试卸载。" },
+        { "Unexpected installation folder; nothing was deleted.", "安装位置校验失败，未删除文件。" },
+        { "Iskele was uninstalled.", "Iskele-CN 已卸载。" },
+        { "Delete your personal settings, notes and screen time data as well?", "同时删除设置、便签和屏幕使用数据吗？" },
+        { "Choose No to keep your data for a future installation.", "选择「否」可以在以后重新安装时继续使用这些数据。" },
+        { " Personal data was also deleted.", " 已清理个人数据。" },
+        { " Could not delete personal data: ", " 无法清理个人数据：" },
+        { " Personal settings were kept.", " 已保留个人数据。" },
+        { "Invalid archive path.", "无效的安装包路径。" }
+    };
+    static string Translate(string text, string language)
+    {
+        string english, chinese;
+        if (!Translations.TryGetValue(text, out english)) return text;
+        if (language == "tr") return text.Replace("Iskele", ProductName);
+        if (language == "zh-CN" && Chinese.TryGetValue(english, out chinese)) return chinese;
+        return english.Replace("Iskele", ProductName);
     }
-    static void TranslateControls(Control parent)
+    static string T(string text) { return Translate(text, Language); }
+    static string Retranslate(string displayed, string previous)
+    {
+        foreach (var pair in Translations) if (displayed == Translate(pair.Key, previous)) return T(pair.Key);
+        return displayed;
+    }
+    static void TranslateControls(Control parent, string previous)
     {
         foreach (Control c in parent.Controls)
         {
             if (c is ComboBox) continue; // Keep language selection independent of translated copy.
-            string canonical = c.Text;
-            foreach (var pair in Translations) if (canonical == pair.Value) { canonical = pair.Key; break; }
-            c.Text = T(canonical);
-            if (c.AccessibleName != null)
-            {
-                string name = c.AccessibleName;
-                foreach (var pair in Translations) if (name == pair.Value) { name = pair.Key; break; }
-                c.AccessibleName = T(name);
-            }
-            TranslateControls(c);
+            c.Text = Retranslate(c.Text, previous);
+            if (c.AccessibleName != null) c.AccessibleName = Retranslate(c.AccessibleName, previous);
+            TranslateControls(c, previous);
         }
     }
 
     [STAThread]
     static int Main(string[] args)
     {
-        try { string saved = Path.Combine(Root, ".iskele-language"); if (File.Exists(saved)) English = File.ReadAllText(saved).Trim() == "en"; } catch { }
-        if (Has(args, "--lang=en")) English = true;
-        if (Has(args, "--lang=tr")) English = false;
+        try { string saved = Path.Combine(Root, ".iskele-language"); if (File.Exists(saved)) Language = NormalizeLanguage(File.ReadAllText(saved).Trim()); } catch { }
+        foreach (var arg in args) if (arg.StartsWith("--lang=", StringComparison.OrdinalIgnoreCase)) Language = NormalizeLanguage(arg.Substring(7));
         bool silent = Has(args, "--silent") || Has(args, "/S");
         try
         {
@@ -110,8 +158,12 @@ static class Setup
             Application.EnableVisualStyles();
 
             if (Has(args, "--uninstall")) return StartUninstall(Has(args, "--confirmed"));
-            if (args.Length >= 2 && args[0] == "--remove") return Remove(args[1]);
-            if (Has(args, "--update")) return Update(args);
+            if (args.Length >= 2 && args[0] == "--remove")
+            {
+                if (!IsTemporaryUninstaller()) throw new Exception(T("Geçersiz kaldırma çağrısı."));
+                try { WithSetupLock(delegate { Remove(args[1]); }); return 0; }
+                finally { ScheduleSelfDelete(); }
+            }
             if (silent) { Install(); return 0; }
 
             ShowInstaller();
@@ -157,7 +209,7 @@ static class Setup
             // Installer uses the approved logo and native EXE icon.
             form.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             var header = new Panel { Dock = DockStyle.Top, Height = 168, BackColor = navy };
-            header.Controls.Add(CopyLabel("Iskele", 112, 25, 232, 48, 28f, Color.White, true));
+            header.Controls.Add(CopyLabel(ProductName, 112, 25, 244, 48, 28f, Color.White, true));
             header.Controls.Add(CopyLabel(T("Masaüstünüz, sizin düzeniniz."), 34, 96, 310, 26, 12f, Color.FromArgb(205, 217, 239), false));
             var versionLabel = CopyLabel(T("Windows 10 / 11  ·  Sürüm ") + Version, 34, 125, 310, 23, 9f, Color.FromArgb(177, 194, 220), false);
             header.Controls.Add(versionLabel);
@@ -182,7 +234,7 @@ static class Setup
             using (var brandStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("iskele-brand.png"))
             using (var brandImage = Image.FromStream(brandStream))
             {
-                var brand = new PictureBox { Left = 28, Top = 18, Width = 76, Height = 76, SizeMode = PictureBoxSizeMode.Zoom, TabStop = false, Image = new Bitmap(brandImage), AccessibleName = "Iskele" };
+                var brand = new PictureBox { Left = 28, Top = 18, Width = 76, Height = 76, SizeMode = PictureBoxSizeMode.Zoom, TabStop = false, Image = new Bitmap(brandImage), AccessibleName = ProductName };
                 header.Controls.Add(brand);
                 form.Disposed += delegate { brand.Image.Dispose(); };
             }
@@ -211,13 +263,15 @@ static class Setup
             footer.Controls.AddRange(new Control[] { license, button });
             bool busy = false, complete = false;
             var language = new ComboBox { Left = 546, Top = 20, Width = 160, DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Dil / Language", TabIndex = 0 };
-            language.Items.AddRange(new object[] { "Türkçe", "English" });
-            language.SelectedIndex = English ? 1 : 0;
+            var languages = new[] { "zh-CN", "en", "tr" };
+            language.Items.AddRange(new object[] { "简体中文", "English", "Türkçe" });
+            language.SelectedIndex = Array.IndexOf(languages, Language);
             header.Controls.Add(language);
             language.SelectedIndexChanged += delegate
             {
-                English = language.SelectedIndex == 1;
-                TranslateControls(form);
+                var previous = Language;
+                Language = languages[language.SelectedIndex];
+                TranslateControls(form, previous);
                 form.Text = T("Iskele · Kurulum");
                 versionLabel.Text = T("Windows 10 / 11  ·  Sürüm ") + Version;
             };
@@ -228,10 +282,10 @@ static class Setup
                 {
                     try
                     {
-                        if (launch.Checked) Process.Start(new ProcessStartInfo(Path.Combine(Root, "Iskele.exe")) { WorkingDirectory = Root });
+                        if (launch.Checked) Process.Start(new ProcessStartInfo(Path.Combine(Root, AppExe)) { WorkingDirectory = Root });
                         form.Close();
                     }
-                    catch (Exception ex) { MessageBox.Show(form, L("Iskele başlatılamadı. Başlat menüsünden tekrar deneyebilirsiniz.\n\n", "Could not launch Iskele. You can try again from the Start menu.\n\n") + ex.Message, "Iskele", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                    catch (Exception ex) { MessageBox.Show(form, T("Iskele başlatılamadı. Başlat menüsünden tekrar deneyebilirsiniz.") + "\n\n" + ex.Message, ProductName, MessageBoxButtons.OK, MessageBoxIcon.Error); }
                     return;
                 }
                 busy = true; button.Enabled = false; launch.Enabled = false; language.Enabled = false;
@@ -276,38 +330,85 @@ static class Setup
 
 
 
-    static void Install()
+    static void Install() { WithSetupLock(InstallCore); }
+
+    static void WithSetupLock(Action action)
     {
-        if (Process.GetProcessesByName("Iskele").Length > 0)
+        using (var operation = new System.Threading.Mutex(false, @"Local\IskeleCN.Setup"))
+        {
+            bool acquired = false;
+            try
+            {
+                try { acquired = operation.WaitOne(0); }
+                catch (System.Threading.AbandonedMutexException) { acquired = true; }
+                if (!acquired) throw new IOException(T("Kurulum zaten çalışıyor."));
+                action();
+            }
+            finally { if (acquired) operation.ReleaseMutex(); }
+        }
+    }
+
+    static void InstallCore()
+    {
+        if (Process.GetProcessesByName(ProcessName).Length > 0)
             throw new Exception(T("Iskele şu anda açık. Önce dock'a sağ tıklayıp Çıkış yapın, sonra kurulumu tekrar deneyin."));
+        if (Directory.Exists(Root) && (!IsOrdinaryDirectory(Root) || !HasInstallMarker(Root)))
+            throw new Exception(T("Beklenmeyen kurulum klasörü; hiçbir şey silinmedi."));
         // Önceki bir oturumdan kalmış görev çubuğu durumu varsa, dosyaların üzerine yazmadan önce geri yükle.
         RestoreTaskbarIfNeeded(Root);
-        // Self-contained payload carries its own .NET runtime.
+        // Stage the complete payload before replacing any existing version.
+        string suffix = Guid.NewGuid().ToString("N");
+        string staged = Root + ".staging-" + suffix;
+        string previous = Root + ".previous-" + suffix;
+        bool replacing = Directory.Exists(Root);
+        bool activated = false;
+        try
+        {
+            Extract(staged);
+            if (!File.Exists(Path.Combine(staged, AppExe))) throw new IOException(T("Kurulum tamamlanamadı"));
+            File.WriteAllText(Path.Combine(staged, ".iskele-language"), Language);
+            File.Copy(Application.ExecutablePath, Path.Combine(staged, SetupExe));
+            File.WriteAllText(Path.Combine(staged, ".iskele-install"), ProductName + " " + Version);
+            if (replacing) Directory.Move(Root, previous);
+            Directory.Move(staged, Root);
+            activated = true;
+            RegisterInstall();
+        }
+        catch
+        {
+            if (activated && IsOrdinaryDirectory(Root) && HasInstallMarker(Root)) Directory.Delete(Root, true);
+            if (Directory.Exists(previous)) Directory.Move(previous, Root);
+            else if (activated)
+            {
+                File.Delete(StartMenuLink);
+                Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
+            }
+            throw;
+        }
+        finally { if (IsOrdinaryDirectory(staged)) Directory.Delete(staged, true); }
+        if (IsOrdinaryDirectory(previous) && HasInstallMarker(previous)) Directory.Delete(previous, true);
+    }
 
-        Extract(Root);
-        File.WriteAllText(Path.Combine(Root, ".iskele-language"), English ? "en" : "tr");
-        string setup = Path.Combine(Root, "IskeleSetup.exe");
-        if (!string.Equals(Path.GetFullPath(Application.ExecutablePath), setup, StringComparison.OrdinalIgnoreCase))
-            File.Copy(Application.ExecutablePath, setup, true);
-        File.WriteAllText(Path.Combine(Root, ".iskele-install"), "Iskele " + Version);
+    static void RegisterInstall()
+    {
+        string setup = Path.Combine(Root, SetupExe);
 
         Type shellType = Type.GetTypeFromProgID("WScript.Shell");
         object shell = Activator.CreateInstance(shellType);
         object link = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { StartMenuLink });
-        link.GetType().InvokeMember("TargetPath", BindingFlags.SetProperty, null, link, new object[] { Path.Combine(Root, "Iskele.exe") });
+        link.GetType().InvokeMember("TargetPath", BindingFlags.SetProperty, null, link, new object[] { Path.Combine(Root, AppExe) });
         link.GetType().InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, link, new object[] { Root });
         link.GetType().InvokeMember("Description", BindingFlags.SetProperty, null, link, new object[] { "Iskele dock" });
         link.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
 
         using (var key = Registry.CurrentUser.CreateSubKey(UninstallKey))
         {
-            key.SetValue("DisplayName", "Iskele");
+            key.SetValue("DisplayName", ProductName);
             key.SetValue("DisplayVersion", Version);
             key.SetValue("Publisher", "Iskele contributors");
             key.SetValue("InstallLocation", Root);
-            key.SetValue("DisplayIcon", Path.Combine(Root, "Iskele.exe"));
+            key.SetValue("DisplayIcon", Path.Combine(Root, AppExe));
             key.SetValue("UninstallString", "\"" + setup + "\" --uninstall");
-            key.SetValue("QuietUninstallString", "\"" + setup + "\" --uninstall --confirmed");
             key.SetValue("NoModify", 1, RegistryValueKind.DWord);
             key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             key.SetValue("EstimatedSize", (int)(DirectorySize(Root) / 1024), RegistryValueKind.DWord);
@@ -319,75 +420,18 @@ static class Setup
 
     static int StartUninstall(bool confirmed)
     {
-        if (!confirmed && MessageBox.Show(T("Iskele bu bilgisayardan kaldırılsın mı?"), "Iskele",
+        if (!confirmed && MessageBox.Show(T("Iskele bu bilgisayardan kaldırılsın mı?"), ProductName,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return 0;
         // Kurulum klasöründeki kendi dosyamızı silebilmek için geçici bir kopyadan devam ederiz.
-        string copy = Path.Combine(Path.GetTempPath(), "Iskele-uninstall-" + Guid.NewGuid().ToString("N") + ".exe");
+        string copy = Path.Combine(Path.GetTempPath(), TemporaryUninstallerPrefix + Guid.NewGuid().ToString("N") + ".exe");
         File.Copy(Application.ExecutablePath, copy);
-        Process.Start(new ProcessStartInfo(copy, "--remove " + Process.GetCurrentProcess().Id + (English ? " --lang=en" : " --lang=tr")) { UseShellExecute = false, CreateNoWindow = true });
+        try
+        {
+            using (var child = Process.Start(new ProcessStartInfo(copy, "--remove " + Process.GetCurrentProcess().Id + " --lang=" + Language) { UseShellExecute = false, CreateNoWindow = true }))
+                if (child == null) throw new InvalidOperationException(T("Geçersiz kaldırma çağrısı."));
+        }
+        catch { File.Delete(copy); throw; }
         return 0;
-    }
-
-    /// <summary>
-    /// Uygulama içi güncelleme: "IskeleSetup.exe --silent --update PID". Iskele'nin (ve bekçisinin) kapanmasını bekler,
-    /// sessizce kurar ve Iskele'yi temiz bir ortamla yeniden açar. Hata olursa kullanıcıya bildirir.
-    /// </summary>
-    static int Update(string[] args)
-    {
-        int pid = 0;
-        for (int i = 0; i < args.Length - 1; i++)
-            if (string.Equals(args[i], "--update", StringComparison.OrdinalIgnoreCase)) int.TryParse(args[i + 1], out pid);
-        if (pid > 0)
-        {
-            try { using (var p = Process.GetProcessById(pid)) p.WaitForExit(30000); }
-            catch (Exception) { }
-        }
-        var until = DateTime.UtcNow.AddSeconds(20);
-        while (Process.GetProcessesByName("Iskele").Length > 0 && DateTime.UtcNow < until) System.Threading.Thread.Sleep(250);
-        int result = 0;
-        // Eski kurulumu yedeğe taşı: kurulum yarıda kalırsa geri konur, çalışan sürüm bozulmaz.
-        string root = Path.GetFullPath(Root).TrimEnd(Path.DirectorySeparatorChar);
-        string backup = root + ".previous";
-        bool moved = false;
-        try
-        {
-            if (Directory.Exists(backup)) Directory.Delete(backup, true);
-            if (Directory.Exists(root) && File.Exists(Path.Combine(root, ".iskele-install"))) { Directory.Move(root, backup); moved = true; }
-        }
-        catch (Exception) { moved = false; }   // taşınamazsa yerinde kurulumla devam edilir
-        try
-        {
-            Install();
-            if (moved) { try { Directory.Delete(backup, true); } catch (Exception) { } }
-        }
-        catch (Exception ex)
-        {
-            result = 1;
-            if (moved)
-            {
-                try { if (Directory.Exists(root)) Directory.Delete(root, true); Directory.Move(backup, root); }
-                catch (Exception) { }
-            }
-            MessageBox.Show(L("Iskele güncellenemedi:\n\n", "Iskele could not be updated:\n\n") + ex.Message +
-                L("\n\nYeni sürümü iskele-dock.github.io adresinden indirip kurabilirsiniz.", "\n\nYou can download the new version from iskele-dock.github.io."),
-                "Iskele", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-        try
-        {
-            var psi = new ProcessStartInfo(Path.Combine(Root, "Iskele.exe")) { WorkingDirectory = Root, UseShellExecute = false };
-            var keys = new System.Collections.Generic.List<string>();
-            foreach (string k in psi.EnvironmentVariables.Keys) if (k.StartsWith("ISKELE_", StringComparison.OrdinalIgnoreCase)) keys.Add(k);
-            foreach (var k in keys) psi.EnvironmentVariables.Remove(k);
-            if (!File.Exists(psi.FileName)) throw new FileNotFoundException(psi.FileName);
-            Process.Start(psi);
-        }
-        catch (Exception ex)
-        {
-            result = 1;
-            MessageBox.Show(L("Iskele yeniden açılamadı. Başlat menüsünden açabilirsiniz.\n\n", "Iskele could not be restarted. You can open it from the Start menu.\n\n") + ex.Message,
-                "Iskele", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        }
-        return result;
     }
 
     /// <summary>Iskele'nin kaydettiği görev çubuğu/çalışma alanı durumu duruyorsa "Iskele.exe --restore" ile geri yükler.</summary>
@@ -396,7 +440,7 @@ static class Setup
         try
         {
             if (!File.Exists(Path.Combine(DataDir, "taskbar-state.txt")) && !File.Exists(Path.Combine(DataDir, "workarea-state.txt"))) return;
-            string exe = Path.Combine(root, "Iskele.exe");
+            string exe = Path.Combine(root, AppExe);
             if (!File.Exists(exe)) return;
             using (var p = Process.Start(new ProcessStartInfo(exe, "--restore") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = root }))
                 if (p != null) p.WaitForExit(15000);
@@ -404,7 +448,7 @@ static class Setup
         catch { }
     }
 
-    static int Remove(string parentArg)
+    static void Remove(string parentArg)
     {
         int parent;
         if (!int.TryParse(parentArg, out parent)) throw new Exception(T("Geçersiz kaldırma çağrısı."));
@@ -413,12 +457,13 @@ static class Setup
 
         // Ayarlar'dan kaldırıldıysa Iskele kendini kapatıyor (görev çubuğunu geri getirip); biraz bekle.
         var until = DateTime.UtcNow.AddSeconds(20);
-        while (Process.GetProcessesByName("Iskele").Length > 0 && DateTime.UtcNow < until) System.Threading.Thread.Sleep(250);
-        if (Process.GetProcessesByName("Iskele").Length > 0)
+        while (Process.GetProcessesByName(ProcessName).Length > 0 && DateTime.UtcNow < until) System.Threading.Thread.Sleep(250);
+        if (Process.GetProcessesByName(ProcessName).Length > 0)
             throw new Exception(T("Iskele hâlâ açık. Dock'a sağ tıklayıp Çıkış yapın, sonra kaldırmayı tekrar deneyin."));
 
         string canonical = Path.GetFullPath(Root);
-        if (!File.Exists(Path.Combine(canonical, ".iskele-install"))) throw new Exception(T("Beklenmeyen kurulum klasörü; hiçbir şey silinmedi."));
+        if (!IsOrdinaryDirectory(canonical) || !HasInstallMarker(canonical))
+            throw new Exception(T("Beklenmeyen kurulum klasörü; hiçbir şey silinmedi."));
         // Iskele ve bekçisi beklenmedik biçimde kapandıysa görev çubuğu/çalışma alanı durumu geri yüklenmemiş olabilir.
         // Program ve (isteğe bağlı) veriler silinmeden önce mutlaka geri yükle; sonra bunu yapacak kimse kalmaz.
         RestoreTaskbarIfNeeded(canonical);
@@ -427,25 +472,48 @@ static class Setup
         Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
         using (var run = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
         {
-            if (run != null && Convert.ToString(run.GetValue("Iskele")).IndexOf(canonical, StringComparison.OrdinalIgnoreCase) >= 0)
-                run.DeleteValue("Iskele", false);
+            if (run != null) run.DeleteValue(ProductName, false);
         }
 
         string message = T("Iskele kaldırıldı.");
         if (Directory.Exists(DataDir))
         {
-            if (MessageBox.Show(L("Kişisel ayarlarınız, notlarınız ve ekran süresi verileriniz de silinsin mi?\n\n", "Delete your personal settings, notes and screen time data as well?\n\n") + DataDir +
-                    L("\n\nHayır derseniz ileride yeniden kurduğunuzda kaldığınız yerden devam edersiniz.", "\n\nChoose No to keep your data for a future installation."),
-                    "Iskele", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
+            if (MessageBox.Show(T("Kişisel ayarlarınız, notlarınız ve ekran süresi verileriniz de silinsin mi?") + "\n\n" + DataDir +
+                    "\n\n" + T("Hayır derseniz ileride yeniden kurduğunuzda kaldığınız yerden devam edersiniz."),
+                    ProductName, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
             {
-                try { Directory.Delete(DataDir, true); message += T(" Kişisel veriler de silindi."); }
+                try
+                {
+                    if (!IsOrdinaryDirectory(DataDir)) throw new IOException(T("Beklenmeyen kurulum klasörü; hiçbir şey silinmedi."));
+                    Directory.Delete(DataDir, true);
+                    message += T(" Kişisel veriler de silindi.");
+                }
                 catch (Exception ex) { message += T(" Kişisel veriler silinemedi: ") + ex.Message; }
             }
             else message += T(" Kişisel ayarlar korundu.");
         }
-        MessageBox.Show(message, "Iskele", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        ScheduleSelfDelete();
-        return 0;
+        MessageBox.Show(message, ProductName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    static bool IsTemporaryUninstaller()
+    {
+        string folder = Path.GetDirectoryName(Application.ExecutablePath);
+        string filename = Path.GetFileNameWithoutExtension(Application.ExecutablePath);
+        Guid token;
+        return string.Equals(folder, Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) &&
+            filename.StartsWith(TemporaryUninstallerPrefix, StringComparison.Ordinal) &&
+            Guid.TryParseExact(filename.Substring(TemporaryUninstallerPrefix.Length), "N", out token);
+    }
+
+    static bool HasInstallMarker(string directory)
+    {
+        string marker = Path.Combine(directory, ".iskele-install");
+        return File.Exists(marker) && File.ReadAllText(marker).StartsWith(ProductName + " ", StringComparison.Ordinal);
+    }
+
+    static bool IsOrdinaryDirectory(string directory)
+    {
+        return Directory.Exists(directory) && (File.GetAttributes(directory) & FileAttributes.ReparsePoint) == 0;
     }
 
     static void ScheduleSelfDelete()

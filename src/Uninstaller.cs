@@ -10,7 +10,7 @@ namespace Iskele;
 static class Uninstaller
 {
     static string Dir => AppContext.BaseDirectory;
-    static string SetupExe => Path.Combine(Dir, "IskeleSetup.exe");
+    static string SetupExe => Path.Combine(Dir, Product.SetupExecutable);
 
     /// <summary>Yalnızca kurulum programıyla kurulmuş kopyalarda (işaret dosyası + setup yanında) etkin.</summary>
     public static bool Available => File.Exists(SetupExe) && File.Exists(Path.Combine(Dir, ".iskele-install"));
@@ -19,7 +19,7 @@ static class Uninstaller
     {
         var answer = MessageBox.Show(
             Localization.T("Iskele bu bilgisayardan kaldırılsın mı?\n\nIskele kapanacak ve Windows görev çubuğu geri gelecek. Kişisel ayarlarınızı silip silmemeyi bir sonraki adımda seçebilirsiniz."),
-            "Iskele", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            Product.Name, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
         try
         {
@@ -28,7 +28,7 @@ static class Uninstaller
         catch (Exception ex)
         {
             App.Log(ex);
-            MessageBox.Show(Localization.T("Kaldırma başlatılamadı. Windows Ayarlar → Uygulamalar üzerinden kaldırabilirsiniz."), "Iskele");
+            MessageBox.Show(Localization.T("Kaldırma başlatılamadı. Windows Ayarlar → Uygulamalar üzerinden kaldırabilirsiniz."), Product.Name);
             return;
         }
         App.Quit();

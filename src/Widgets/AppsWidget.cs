@@ -114,24 +114,49 @@ static class IconCache
             if (Uwp.IsPath(path)) { img = Thumbs.Get(path, 96); cache[path] = img; return img; }
             if (Uwp.IsPackagedExe(path) && Uwp.AumidForExe(path) is { Length: > 0 } aumid &&
                 Thumbs.Get(Uwp.Path(aumid), 96) is { } logo) { cache[path] = logo; return logo; }
-            path = SteamIcons.Resolve(path) ?? path;
+            string iconPath = SteamIcons.Resolve(path) ?? path;
             var info = new SHFILEINFO();
-            if (Native.SHGetFileInfo(path, 0, ref info, Marshal.SizeOf<SHFILEINFO>(), 0x4000 /* SYSICONINDEX */) != IntPtr.Zero)
+            if (Native.SHGetFileInfo(iconPath, 0, ref info, Marshal.SizeOf<SHFILEINFO>(), 0x4000 /* SHGFI_SYSICONINDEX */) != IntPtr.Zero)
             {
                 var iid = typeof(IImageList).GUID;
                 if (Native.SHGetImageList(2 /* SHIL_EXTRALARGE (48) */, ref iid, out var list) == 0 &&
                     list.GetIcon(info.iIcon, 1 /* ILD_TRANSPARENT */, out var hicon) == 0 && hicon != IntPtr.Zero)
-                {
-                    var src = Imaging.CreateBitmapSourceFromHIcon(hicon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-                    src.Freeze();
-                    Native.DestroyIcon(hicon);
-                    img = src;
-                }
+                    img = ImageFromOwnedHandle(hicon);
             }
         }
         catch (Exception ex) { App.Log(ex); }
         cache[path] = img;
         return img;
+    }
+
+    // No application cache or WPF UI access. A shell worker can call this safely.
+    internal static ImageSource? ReadShellIcon(string location)
+    {
+        // Request an owned icon handle rather than an apartment-bound image list.
+        const uint iconFlag = 0x100; // SHGFI_ICON
+        var info = new SHFILEINFO();
+        var size = Marshal.SizeOf<SHFILEINFO>();
+        IntPtr resultHandle;
+        if (location.StartsWith("::", StringComparison.Ordinal) || Uwp.IsPath(location))
+        {
+            int result = Native.SHParseDisplayName(location, IntPtr.Zero, out IntPtr pidl, 0, IntPtr.Zero);
+            if (result < 0 || pidl == IntPtr.Zero) return null;
+            try { resultHandle = Native.SHGetFileInfoPidl(pidl, 0, ref info, size, iconFlag | 0x8 /* SHGFI_PIDL */); }
+            finally { Marshal.FreeCoTaskMem(pidl); }
+        }
+        else resultHandle = Native.SHGetFileInfo(location, 0, ref info, size, iconFlag);
+        return resultHandle != IntPtr.Zero && info.hIcon != IntPtr.Zero ? ImageFromOwnedHandle(info.hIcon) : null;
+    }
+
+    static ImageSource ImageFromOwnedHandle(IntPtr hicon)
+    {
+        try
+        {
+            var image = Imaging.CreateBitmapSourceFromHIcon(hicon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            image.Freeze();
+            return image;
+        }
+        finally { Native.DestroyIcon(hicon); }
     }
 }
 
@@ -148,7 +173,15 @@ partial class AppsWidget : Widget
         public List<WinInfo> Windows = [];
     }
 
-    readonly StackPanel row = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+    readonly StackPanel row = new()
+    {
+        Orientation = Orientation.Horizontal,
+        VerticalAlignment = VerticalAlignment.Center,
+        // Layered windows otherwise pass through fully transparent pixels between tiles.
+        Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)),
+    };
+    FrameworkElement? categoriesButton;
+    FrameworkElement? startButton;
     static readonly Dictionary<string, string> lnkTargets = new(StringComparer.OrdinalIgnoreCase);
 
     public AppsWidget() : base(card: false)
@@ -278,7 +311,18 @@ partial class AppsWidget : Widget
         return lnkMatch.GetValueOrDefault(pin, "");
     }
 
-    List<Entry> BuildEntries()
+    static bool IsStarterFor(string target, string executable)
+    {
+        // A Start.exe launcher and the app beside it can share a pin without
+        // treating an executable of the same name in another folder as the same app.
+        return Path.IsPathFullyQualified(target) && Path.IsPathFullyQualified(executable)
+            && Path.GetExtension(target).Equals(".exe", StringComparison.OrdinalIgnoreCase)
+            && Path.GetExtension(executable).Equals(".exe", StringComparison.OrdinalIgnoreCase)
+            && Path.GetFileNameWithoutExtension(target).Equals(Path.GetFileNameWithoutExtension(executable) + "Start", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(Path.GetDirectoryName(target), Path.GetDirectoryName(executable), StringComparison.OrdinalIgnoreCase);
+    }
+
+    List<Entry> BuildEntries(IEnumerable<WinInfo>? windows = null)
     {
         var entries = new List<Entry>();
         foreach (var pin in Pins)
@@ -295,7 +339,7 @@ partial class AppsWidget : Widget
                 Pinned = true,
             });
         }
-        foreach (var w in WindowTracker.Windows)
+        foreach (var w in windows ?? WindowTracker.Windows)
         {
             var key = (w.Exe.Length > 0 ? w.Exe : "hwnd:" + w.Hwnd).ToLowerInvariant();
             // Store uygulamaları (ApplicationFrameHost): uygulama kimliğine göre tek simgede topla
@@ -311,7 +355,8 @@ partial class AppsWidget : Widget
             if (e == null && w.Exe.Length > 0)
             {
                 var exeName = Path.GetFileName(w.Exe);
-                e = entries.FirstOrDefault(x => x.Pinned && x.MatchName.Length > 0 && x.MatchName.Equals(exeName, StringComparison.OrdinalIgnoreCase));
+                e = entries.FirstOrDefault(x => x.Pinned && IsStarterFor(x.Key, w.Exe))
+                    ?? entries.FirstOrDefault(x => x.Pinned && x.MatchName.Length > 0 && x.MatchName.Equals(exeName, StringComparison.OrdinalIgnoreCase));
             }
             if (e == null)
             {
@@ -349,7 +394,8 @@ partial class AppsWidget : Widget
         bouncing.Clear();
         ClearMagnify();
         row.Children.Clear();
-        row.Children.Add(StartButton());
+        row.Children.Add(startButton = StartButton());
+        row.Children.Add(categoriesButton = CategoriesButton());
         foreach (var e in entries) row.Children.Add(Tile(e));
         UpdateIndicators();
         UpdateBadges();
@@ -403,6 +449,24 @@ partial class AppsWidget : Widget
         tile.MouseRightButtonUp += (_, e) => { e.Handled = true; ShowDesktopWidget.Keys(0x5B, 0x58); };
         tile.ToolTip = "Başlat · sağ tık: hızlı menü";
         return tile;
+    }
+
+    FrameworkElement CategoriesButton()
+    {
+        var shell = TileShell(Ui.Glyph("\uE8B7", H * 0.42, "Accent"), Localization.T(DockCategories.MenuText));
+        System.Windows.Automation.AutomationProperties.SetName(shell, Localization.T(DockCategories.MenuText));
+        shell.Focusable = true;
+        void OpenMenu()
+        {
+            WindowPreview.HideNow();
+            var menu = DockCategories.BuildMenu();
+            menu.PlacementTarget = shell;
+            menu.Placement = DockWindow.IsTop ? PlacementMode.Bottom : PlacementMode.Top;
+            menu.IsOpen = true;
+        }
+        shell.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenMenu(); };
+        shell.KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Space) { e.Handled = true; OpenMenu(); } };
+        return shell;
     }
 
     Border TileShell(UIElement content, string tip)
@@ -487,7 +551,22 @@ partial class AppsWidget : Widget
             try { System.Diagnostics.Process.Start(exe, string.Join(" ", files.Select(f => $"\"{f}\""))); }
             catch (Exception ex) { App.Log(ex); }
         };
-        tile.MouseLeftButtonUp += (_, ev) => { ev.Handled = true; HideName(); WindowPreview.HideNow(); if (!OpenSpecial(tile, e)) Click(e); };
+        tile.MouseLeftButtonUp += (_, ev) =>
+        {
+            ev.Handled = true;
+            HideName();
+            WindowPreview.HideNow();
+            if (OpenSpecial(tile, e)) return;
+            if (e.Windows.Count < 2)
+            {
+                Click(e);
+                return;
+            }
+            var chooser = WindowChooser(e.Windows);
+            chooser.PlacementTarget = tile;
+            chooser.Placement = DockWindow.IsTop ? PlacementMode.Bottom : PlacementMode.Top;
+            chooser.IsOpen = true;
+        };
         tile.MouseUp += (_, ev) => { if (ev.ChangedButton == MouseButton.Middle && e.Launch.Length > 0) App.Open(e.Launch); };
         tile.ContextMenuOpening += (_, _) => { WindowPreview.HideNow(); tile.ContextMenu = Menu(e); };
         tile.ContextMenu = Menu(e);
@@ -519,19 +598,15 @@ partial class AppsWidget : Widget
     ContextMenu Menu(Entry e)
     {
         var m = new ContextMenu();
-        m.Items.Add(DockWindow.Item(e.Name, () => { }, enabled: false));
+        m.Items.Add(DockWindow.Item(e.Name, () => { }, enabled: false, translate: false));
         m.Items.Add(new Separator());
         if (e.Group != null) { GroupMenu(m, e); return m; }
         AddJumpItems(m, e);
         if (e.Launch.Length > 0)
             m.Items.Add(DockWindow.Item(e.Windows.Count > 0 ? "Yeni pencere aç" : "Aç", () => App.Open(e.Launch)));
 
-        foreach (var w in e.Windows.Take(8))
-        {
-            var win = w;
-            var title = win.Title.Length > 40 ? win.Title[..40] + "…" : win.Title;
-            if (e.Windows.Count > 1) m.Items.Add(DockWindow.Item("↗ " + title, () => WindowTracker.Activate(win.Hwnd)));
-        }
+        if (e.Windows.Count > 1)
+            foreach (var window in e.Windows.Take(8)) m.Items.Add(WindowChoice(window));
 
         if (e.Pinned)
             m.Items.Add(DockWindow.Item("Dock'tan kaldır", () => { Pins.RemoveAll(p => p.Equals(e.Launch, StringComparison.OrdinalIgnoreCase)); App.Settings.Save(); Refresh(); }));
@@ -547,11 +622,31 @@ partial class AppsWidget : Widget
             }));
             m.Items.Add(DockWindow.Item("Görevi sonlandır", () =>
             {
+                var answer = MessageBox.Show(
+                    Localization.F("{0} zorla kapatılsın mı? Kaydedilmemiş çalışmalar kaybolabilir.", e.Name),
+                    Product.Name, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+                if (answer != MessageBoxResult.Yes) return;
                 foreach (var pid in e.Windows.Select(w => w.Pid).Distinct())
                     try { Process.GetProcessById((int)pid).Kill(); } catch (Exception ex) { App.Log(ex); }
             }));
         }
         return m;
+    }
+
+    static ContextMenu WindowChooser(IEnumerable<WinInfo> windows)
+    {
+        var menu = new ContextMenu { MaxHeight = 420 };
+        foreach (var window in windows) menu.Items.Add(WindowChoice(window));
+        return menu;
+    }
+
+    static MenuItem WindowChoice(WinInfo window)
+    {
+        // Keep the actual window title available even when the menu label is shortened.
+        var title = window.Title.Length > 40 ? window.Title[..40] + "…" : window.Title;
+        var item = DockWindow.Item("↗ " + title, () => WindowTracker.Activate(window.Hwnd), translate: false);
+        item.ToolTip = window.Title;
+        return item;
     }
 
     void OnDrop(object sender, DragEventArgs e)

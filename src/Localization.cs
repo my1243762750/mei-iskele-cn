@@ -1,42 +1,107 @@
 using System.Globalization;
 namespace Iskele;
-partial class Settings { public string Language { get; set; } = "tr"; }
-static class Localization
+partial class Settings { public string Language { get; set; } = Localization.DefaultLanguage; }
+static partial class Localization
 {
-    public static CultureInfo Culture => CultureInfo.GetCultureInfo(App.Settings.Language == "en" ? "en-US" : "tr-TR");
-    static readonly Dictionary<string, string> English = new(StringComparer.OrdinalIgnoreCase);
-    static Localization()
+    public const string DefaultLanguage = "zh-CN";
+    public static string NormalizeLanguage(string? language) => language switch
     {
-        foreach (var line in Translations.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        "en" or "tr" or DefaultLanguage => language,
+        _ => DefaultLanguage,
+    };
+    public static CultureInfo Culture => CultureInfo.GetCultureInfo(App.Settings.Language switch
+    {
+        "en" => "en-US",
+        "tr" => "tr-TR",
+        _ => DefaultLanguage,
+    });
+    static readonly Dictionary<string, string> English = Read(Translations);
+    static readonly Dictionary<string, string> Chinese = Read(ChineseTranslations);
+
+    static Dictionary<string, string> Read(string data)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in data.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             var pair = line.Trim().Split('|', 2);
-            if (pair.Length == 2) English[pair[0]] = pair[1];
+            if (pair.Length == 2) result[pair[0].Replace("\\n", "\n")] = pair[1].Replace("\\n", "\n");
         }
+        return result;
     }
-    public static string T(string text) => App.Settings.Language == "en" && English.TryGetValue(text, out var translated) ? translated : text;
+    public static string T(string text)
+    {
+        if (Turkish) return text;
+        var english = English.GetValueOrDefault(text, text);
+        return SimplifiedChinese ? Chinese.GetValueOrDefault(english, english) : english;
+    }
     public static int Count => English.Count;
-    public static bool En => App.Settings.Language == "en";
+    public static bool Turkish => App.Settings.Language == "tr";
+    public static bool SimplifiedChinese => NormalizeLanguage(App.Settings.Language) == DefaultLanguage;
     /// <summary>Çevrilmiş biçim dizesi; değişken içeren metinler için.</summary>
     public static string F(string format, params object?[] args) => string.Format(Culture, T(format), args);
     const string Translations = """
+Kategoriler|Categories
+Kategorileri yönet…|Manage categories…
+Pickets kategorilerini içe aktar…|Import Pickets categories…
+{0} kategori · {1} öğe eklendi · {2} kullanılamayan öğe atlandı|{0} categories · {1} items added · {2} unavailable items skipped
+Bu kategori boş.|This category is empty.
+Pickets yerleşim dosyası geçersiz.|Invalid Pickets layout file.
+Kategori adı|Category name
+Yeni kategori|New category
+Yeniden adlandır|Rename
+Dosya ekle…|Add files…
+Öğeyi kaldır|Remove selected items
+Kategoriyi kaldır|Remove category
+Kategori öğeleri|Category items
+Kategori adını yazın.|Enter a category name.
+Bu kategori adı zaten kullanılıyor.|A category with this name already exists.
+Önce bir kategori seçin veya oluşturun.|Select or create a category first.
+“{0}” kategorisi kaldırılsın mı?|Remove the “{0}” category?
+Kategoriler içe aktarılamadı: {0}|Could not import categories: {0}
+Kullanıcı dosyaları|User files
+Bu bilgisayar|This PC
+Denetim masası|Control Panel
+Ayarlar…|Settings…
+Üst kenar|Top edge
+Alt kenar|Bottom edge
+Görünürlük|Visibility
+Her zaman açık|Always visible
+Otomatik|Auto
+Windows görev çubuğunu gizle|Hide Windows taskbar
+İskele’yi kapat|Quit Iskele-CN
+Yeni pencere aç|New window
+Dock'a sabitle|Pin to Dock
+Dock'tan kaldır|Unpin from Dock
+Pencereyi kapat|Close window
+Tüm pencereleri kapat|Close all windows
+Görevi sonlandır|End task
+{0} zorla kapatılsın mı? Kaydedilmemiş çalışmalar kaybolabilir.|Force {0} to close? Unsaved work may be lost.
+Son kullanılanlar|Recent items
+Klasörde aç|Open folder
+Klasör boş.|This folder is empty.
+Grup adı|Group name
+Gruptan çıkar|Remove from group
+Grubu dağıt|Ungroup
+Grubu aç|Open group
+Grup|Group
+'{0}' bulunamadı|City “{0}” was not found.
+Başlat · sağ tık: hızlı menü|Start · Right-click for quick menu
+Türkçe, İngilizce veya Basitleştirilmiş Çince|Turkish, English or Simplified Chinese
+Iskele bu bilgisayardan kaldırılsın mı?\n\nIskele kapanacak ve Windows görev çubuğu geri gelecek. Kişisel ayarlarınızı silip silmemeyi bir sonraki adımda seçebilirsiniz.|Uninstall Iskele-CN?\n\nYou can choose whether to remove its saved settings and other data in the next step.
 Ayarlar|Settings
-Iskele {0} hazır|Iskele {0} is available
-Dock'a sağ tıklayıp Güncelle'yi seçin ya da Ayarlar → Genel'e gidin.|Right-click the dock and choose Update, or go to Settings → General.
-Iskele güncel ({0}).|Iskele is up to date ({0}).
-Güncelleme denetlenemedi. İnternet bağlantınızı kontrol edin ya da yeni sürümü siteden indirin.|Couldn't check for updates. Check your internet connection or download the new version from the website.
-Iskele {0} çıktı. Bu kopya kurulum programıyla kurulmadığı için otomatik güncellenemiyor. Siteyi açayım mı?|Iskele {0} is out. This copy wasn't installed with the installer, so it can't update itself. Open the website?
-Iskele {0} yüklensin mi?|Install Iskele {0}?
-Iskele birkaç saniyeliğine kapanıp yeniden açılacak; ayarlarınız korunur.|Iskele will close for a few seconds and reopen; your settings are kept.
-Iskele {0} indiriliyor…|Downloading Iskele {0}…
-İndirilen dosya doğrulanamadı (SHA256 eşleşmedi); hiçbir şey kurulmadı.|The downloaded file could not be verified (SHA256 mismatch); nothing was installed.
-Kuruluyor… Iskele birazdan yeniden açılacak.|Installing… Iskele will reopen in a moment.
-Güncelleme yapılamadı:|Update failed:
-Yeni sürümü siteden indirip kurabilirsiniz.|You can download and install the new version from the website.
-Güncellemeler|Updates
-Sürüm {0} · yeni sürümleri GitHub'dan denetler|Version {0} · checks GitHub for new versions
-Şimdi denetle|Check now
-Güncelle: {0}|Update to {0}
-Güncelle: Iskele {0}|Update to Iskele {0}
+Ayarları dışa aktar…|Export settings…
+Ayarlar dışa aktarılamadı: {0}|Could not export settings: {0}
+Işık kırılması|Refraction
+Camın kenarındaki mercek etkisi|Lens effect at the glass edge
+Bulanıklık|Blur
+Camın arkasındaki görüntü|Blur of the image behind the glass
+Beyaz cam tonu|White tint
+Camın açıklığı|Brightness of the glass
+Kenar ışığı|Edge light
+Cam kenarının parlaklığı|Brightness of the glass edge
+Normal|Normal
+Bar tepki süresi|Hover response time
+Balona geldikten sonra açılmaya başlama gecikmesi · varsayılan 120 ms|Delay before expanding when hovered · default 120 ms
 Widget’lar|Widgets
 Tüm widget’lar|All widgets
 Widget’ları düzenle…|Edit widgets…
@@ -313,7 +378,6 @@ Bu kopya kurulum programıyla kurulmamış; klasörü silmeniz yeterli|This copy
 Kaldır…|Uninstall…
 Klasörü göster|Show folder
 Iskele bu bilgisayardan kaldırılsın mı?|Uninstall Iskele from this PC?
-Iskele kapanacak ve Windows görev çubuğu geri gelecek. Kişisel ayarlarınızı silip silmemeyi bir sonraki adımda seçebilirsiniz.|Iskele will close and the Windows taskbar will come back. You can choose whether to delete your personal settings in the next step.
 Kaldırma başlatılamadı. Windows Ayarlar → Uygulamalar üzerinden kaldırabilirsiniz.|Could not start the uninstaller. You can remove Iskele from Windows Settings → Apps.
 Oturum açınca Iskele kendiliğinden açılır|Start Iskele automatically when you sign in
 Widget'ları düzenle…|Edit widgets…
@@ -342,7 +406,6 @@ Iskele performansı|Iskele performance
 Uygulamalar · Win+T|Applications · Win+T
 ← → / ↑ ↓: uygulama · Tab: pencere · Enter: aç · Esc: kapat|Arrows: application · Tab: window · Enter: open · Esc: close
 Arayüz dili|Interface language
-Türkçe veya İngilizce; mevcut pencereler yeniden açılır|Turkish or English; open panels are recreated
 Saatler|Clocks
 Verimlilik|Productivity
 Sistem|System

@@ -17,7 +17,7 @@ partial class Settings
     public double GlassHighlight { get; set; } = 0.65;
     public double HoverResponseMs { get; set; } = InteractionTiming.DefaultDelay;
     public bool FullWidth { get; set; }
-    public bool HideTaskbar { get; set; } = true;
+    public bool HideTaskbar { get; set; } = false;
     public bool Clock24 { get; set; } = true;
     public bool Previews { get; set; } = true;
     public bool HideIdleMedia { get; set; } = true;
@@ -37,6 +37,7 @@ partial class Settings
     public bool AltTodo { get; set; } = true;            // Alt+T ile hızlı yapılacak                   // ekran süresinde web sitelerini de say
     public List<NoteItem> NoteList { get; set; } = [];
     public List<AppGroup> Groups { get; set; } = [];
+    public List<AppGroup> Categories { get; set; } = [];
     public string IconStyle { get; set; } = "normal";    // normal | frame (macOS tarzı çerçeve)
     public bool AppCards { get; set; }                   // uygulamalar widget boyutunda kart olarak
     public double Magnify { get; set; } = 1;
@@ -101,7 +102,7 @@ partial class Settings
     {
         get
         {
-            var d = DirectoryOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Iskele");
+            var d = DirectoryOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Product.Name);
             Directory.CreateDirectory(d);
             return d;
         }
@@ -114,7 +115,20 @@ partial class Settings
 
     public double Scale => Size switch { "S" => 0.85, "L" => 1.2, _ => 1.0 } * Fit;
 
-    public static Settings Load() => LoadFrom(FilePath);
+    public static Settings Load()
+    {
+        var path = FilePath;
+        if (File.Exists(path) || File.Exists(path + ".bak")) return LoadFrom(path);
+        var settings = new Settings();
+        var installerLanguage = Path.Combine(AppContext.BaseDirectory, ".iskele-language");
+        if (File.Exists(installerLanguage))
+        {
+            try { settings.Language = Localization.NormalizeLanguage(File.ReadAllText(installerLanguage).Trim()); }
+            catch (IOException ex) { App.Log(ex); }
+            catch (UnauthorizedAccessException ex) { App.Log(ex); }
+        }
+        return settings;
+    }
 
     // Preserve corrupt input and restore the last valid backup atomically.
     internal static Settings LoadFrom(string path)
@@ -144,6 +158,7 @@ partial class Settings
     // Explicit JSON null overrides property initializers; repair it before UI access.
     internal void Normalize()
     {
+        Language = Localization.NormalizeLanguage(Language);
         // Validate persisted numeric material/motion controls before GPU/layout use.
         static double Clamp(double v,double min,double max,double fallback)=>double.IsFinite(v)?Math.Clamp(v,min,max):fallback;
         GlassRefraction=Clamp(GlassRefraction,0,18,8);GlassBlur=Clamp(GlassBlur,0,20,6);
@@ -160,7 +175,7 @@ partial class Settings
         }
         foreach (var note in NoteList) note.Text ??= "";
         foreach (var todo in Todos) todo.Text ??= "";
-        foreach (var group in Groups)
+        foreach (var group in Groups.Concat(Categories))
         {
             group.Items ??= []; group.Items.RemoveAll(item => item == null);
             group.Name ??= "Grup"; group.Id ??= Guid.NewGuid().ToString("N")[..8];
@@ -185,17 +200,27 @@ partial class Settings
 static class Startup
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string Name = "Iskele";
+    const string Name = Product.Name;
 
     public static bool Enabled
     {
         get
         {
-            using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey);
-            return k?.GetValue(Name) != null;
+            if (Settings.NoSave) return false;
+            try
+            {
+                using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey);
+                return k?.GetValue(Name) != null;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                App.Log(ex);
+                return false;
+            }
         }
         set
         {
+            if (Settings.NoSave) return;
             using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey, true);
             if (k == null) return;
             if (value) k.SetValue(Name, $"\"{Environment.ProcessPath}\"");

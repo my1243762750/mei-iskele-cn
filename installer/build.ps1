@@ -10,17 +10,26 @@ $payload = Join-Path $work 'payload'
 $dist = Join-Path $projectRoot 'dist'
 
 # Verify the build target before clearing generated files.
-if ([IO.Path]::GetFullPath($work) -ne [IO.Path]::GetFullPath((Join-Path $projectRoot 'build'))) { throw 'Beklenmeyen build yolu' }
-if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+if (Test-Path -LiteralPath $work) {
+    $existing = Get-Item -LiteralPath $work -Force
+    $expected = Join-Path (Resolve-Path -LiteralPath $projectRoot).Path 'build'
+    if ($existing.FullName -ne $expected -or ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Unexpected build folder'
+    }
+    Remove-Item -LiteralPath $existing.FullName -Recurse -Force
+}
 New-Item -ItemType Directory -Force -Path $payload, $dist | Out-Null
 
 & dotnet publish $project -c Release -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o $payload
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish başarısız' }
+foreach ($licenseFile in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
+    Copy-Item -LiteralPath (Join-Path $projectRoot $licenseFile) -Destination $payload
+}
 
 $zip = Join-Path $work 'payload.zip'
 Compress-Archive -Path (Join-Path $payload '*') -DestinationPath $zip -Force
 
-$setup = Join-Path $dist "IskeleSetup-$version.exe"
+$setup = Join-Path $dist "IskeleCNSetup-$version.exe"
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 # Approved branding embedded in setup and its Windows file icon.
 & $compiler ('/win32icon:' + (Join-Path $projectRoot 'src\Assets\Brand\iskele.ico')) ('/resource:' + (Join-Path $projectRoot 'src\Assets\Brand\iskele.png') + ',iskele-brand.png') /nologo /codepage:65001 /optimize+ /target:winexe ('/out:' + $setup) `

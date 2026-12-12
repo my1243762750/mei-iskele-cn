@@ -137,6 +137,7 @@ static class Theme
         <Grid>
           <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="10,7">
             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
+              <ContentPresenter x:Name="icon" ContentSource="Icon" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center"/>
               <TextBlock x:Name="check" Text="✓" Visibility="Collapsed"/>
               <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="False"/>
               <TextBlock x:Name="arrow" Grid.Column="2" Text="›" HorizontalAlignment="Right" Visibility="Collapsed"/>
@@ -149,7 +150,7 @@ static class Theme
         <ControlTemplate.Triggers>
           <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Track}"/></Trigger>
           <Trigger Property="HasItems" Value="True"><Setter TargetName="arrow" Property="Visibility" Value="Visible"/></Trigger>
-          <Trigger Property="IsChecked" Value="True"><Setter TargetName="check" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="check" Property="Visibility" Value="Visible"/><Setter TargetName="icon" Property="Visibility" Value="Collapsed"/></Trigger>
           <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>

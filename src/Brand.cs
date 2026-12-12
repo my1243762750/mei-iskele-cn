@@ -6,7 +6,7 @@ static class Brand
     static readonly BitmapImage Logo = Load();
     static BitmapImage Load()
     {
-        var image = new BitmapImage(new Uri("pack://application:,,,/Iskele;component/Assets/Brand/iskele.png", UriKind.Absolute));
+        var image = new BitmapImage(new Uri("pack://application:,,,/IskeleCN;component/Assets/Brand/iskele.png", UriKind.Absolute));
         image.Freeze();
         return image;
     }

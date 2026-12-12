@@ -14,6 +14,17 @@ static class FeatureTests
             Settings.NoSave = true;
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             Theme.LoadStyles(); Theme.Apply("midnight");
+            Check(new Settings().Language == "zh-CN" && !new Settings().HideTaskbar, "Chinese and Windows taskbar coexistence on a clean install");
+            App.Settings.Language = Localization.DefaultLanguage;
+            Check(Localization.T("Ayarlar") == "设置" && Tr.C.Name == "zh-CN", "Chinese lookup and culture");
+            Check(Localization.F("'{0}' bulunamadı", "天津") == "找不到城市「天津」。", "Chinese formatted text retains the city name");
+            Check(Localization.T("arbitrary user text") == "arbitrary user text", "User text is not translated");
+            Check(WeatherService.Describe(0).Text == "晴", "Chinese weather does not interpret clear as on");
+            CheckLocalizedMenus(Check);
+            AppsWidget.CheckStarterMatching(output, Check);
+            CheckCategories(output, Check);
+            SettingsWindow.Open();
+            Snapshot(app.Windows.Cast<Window>().Last(), Path.Combine(output, "settings-zh-CN.png"));
             ReviewRegressionTests.Run(output, Check);
             Check(WidgetSearch.Matches("clock", "Saat", "", "", "time"), "English search synonym");
             Check(WidgetSearch.Matches("x", "İşlemci ölçümü", "", "", "islemci olcumu"), "Turkish accent and multiword search");
@@ -86,11 +97,92 @@ static class FeatureTests
             foreach (Window w in app.Windows.Cast<Window>().ToArray()) w.Close();
             Check(true, "New feature windows render without exception");
             UiIntegrationChecks.Run(output,Check); // User-requested material, inline configuration, menus and spacing.
+            CheckHoverStabilityScenes(Check);
         }
         catch (Exception ex) { results.Add("FAIL " + ex); }
         File.WriteAllLines(Path.Combine(output, "results.txt"), results);
         return results.Any(r => r.StartsWith("FAIL")) ? 1 : 0;
     }
+    static void CheckCategories(string output, Action<bool, string> check)
+    {
+        var folder = Path.Combine(output, "category-fixture");
+        Directory.CreateDirectory(folder);
+        var reference = Path.Combine(folder, "Example.txt");
+        File.WriteAllText(reference, "test");
+        var systemAlias = Path.Combine(folder, "Pickets", "SystemLinks", "此电脑.lnk");
+        var source = Path.Combine(folder, "pickets.json");
+        var example = new
+        {
+            Profiles = new Dictionary<string, object>
+            {
+                ["screen"] = new[]
+                {
+                    new { Title = "资料", Items = new[] {new {Path = reference}, new {Path = reference}, new {Path = folder} } },
+                    new { Title = "系统", Items = new[] {new {Path = systemAlias}, new {Path = Path.Combine(folder, "missing.lnk")} } },
+                },
+            },
+        };
+        File.WriteAllText(source, System.Text.Json.JsonSerializer.Serialize(example));
+        var settings = App.Settings;
+        var categories = settings.Categories;
+        var pins = settings.Pins;
+        settings.Categories = [];
+        try
+        {
+            var imported = DockCategories.ImportPickets(settings, source);
+            check(imported.Categories == 2 && imported.Added == 3 && imported.Skipped == 1, "Pickets import keeps categories, files and folders, and skips a missing item");
+            check(DockCategories.ImportPickets(settings, source).Added == 0 && settings.Categories.Count == 2, "Importing the same Pickets layout twice does not duplicate categories or references");
+            check(settings.Categories[0].Items.SequenceEqual([reference, folder]) && File.Exists(reference) &&
+                settings.Pins == pins, "Category import preserves order, original files and pinned icons");
+            check(settings.Categories[1].Items.SequenceEqual(["system:computer"]) && DockCategories.ItemLabel("system:computer") == "此电脑", "Windows system shortcuts do not depend on Pickets files");
+            var menu = DockCategories.BuildMenu().Items.OfType<MenuItem>().ToArray();
+            check(menu.Length == 3 && (string)menu[0].Header == "资料" &&
+                (string)((MenuItem)menu[0].Items[0]).Header == "Example.txt" &&
+                (string)menu[^1].Header == "管理分类…", "Dock shows the imported categories and their original item names");
+            var fileItem = (MenuItem)menu[0].Items[0];
+            var systemItem = (MenuItem)menu[1].Items[0];
+            check(menu.All(item => item.Icon != null) && fileItem.Icon != null && systemItem.Icon != null,
+                "Category menu, files and system entries have an immediate visual icon");
+            menu[0].RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent, menu[0]));
+            menu[1].RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent, menu[1]));
+            var iconWait = System.Diagnostics.Stopwatch.StartNew();
+            while ((fileItem.Icon is not Image || systemItem.Icon is not Image) && iconWait.Elapsed < TimeSpan.FromSeconds(6))
+                UiIntegrationChecks.Pump(30);
+            check(fileItem.Icon is Image { Source.IsFrozen: true } && systemItem.Icon is Image { Source.IsFrozen: true },
+                "Expanding a category loads real file and Windows system icons from the Shell worker");
+            var panel = new CategoriesWindow();
+            panel.Show();
+            Snapshot(panel, Path.Combine(output, "categories-zh-CN.png"));
+            panel.Close();
+            check(true, "Category manager renders with an imported layout");
+        }
+        finally { settings.Categories = categories; }
+    }
+
+    static void CheckLocalizedMenus(Action<bool, string> check)
+    {
+        var dock = new DockWindow(Monitors.Primary.Handle);
+        try
+        {
+            foreach (var (language, settings, quit) in new[] {
+                ("zh-CN", "设置…", "退出 Iskele-CN"),
+                ("en", "Settings…", "Quit Iskele-CN"),
+                ("tr", "Ayarlar…", "İskele’yi kapat"),
+            })
+            {
+                App.Settings.Language = language;
+                var headers = dock.BuildMenu().Items.OfType<MenuItem>().Select(x => x.Header?.ToString()).ToArray();
+                check(headers.Contains(settings) && headers.Contains(quit), $"Dock menu is localized / {language}");
+            }
+            AppsWidget.CheckLocalizedMenus(check);
+        }
+        finally
+        {
+            App.Settings.Language = Localization.DefaultLanguage;
+            dock.Close();
+        }
+    }
+
     static void RenderDockScenes(string output, Action<bool, string> check)
     {
         var s = App.Settings;
@@ -144,7 +236,42 @@ static class FeatureTests
             check(state.Copies == 0 && state.Hidden == 0, $"Hover exit removes copies and restores source / {edge}");
             dock.Close();
         }
-        s.BalloonEdge = "top";
+    }
+
+    static void CheckHoverStabilityScenes(Action<bool, string> check)
+    {
+        var s = App.Settings;
+        s.Size = "S";
+        s.Magnify = 1.6;
+        s.Widgets = ["apps"];
+        s.Pins =
+        [
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "notepad.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "calc.exe"),
+            Environment.ProcessPath!
+        ];
+        s.BalloonAlwaysOpen = true;
+        foreach (string mode in new[] { "bar", "balloon" })
+        foreach (string edge in new[] { "top", "bottom" })
+        {
+            s.Mode = mode;
+            s.Edge = edge;
+            s.BalloonEdge = edge;
+            var dock = new DockWindow(Monitors.Primary.Handle);
+            try
+            {
+                var content = (FrameworkElement)dock.Content;
+                var size = new Size(900, 180);
+                content.Measure(size);
+                content.Arrange(new Rect(size));
+                content.UpdateLayout();
+                AppsWidget.CheckStableHover(dock, check, $"{mode} {edge}");
+            }
+            finally
+            {
+                dock.Close();
+            }
+        }
     }
     static ScrollViewer? FindScroll(DependencyObject node)
     {

@@ -39,10 +39,10 @@ static class WeatherService
         try
         {
             var geo = JsonDocument.Parse(await http.GetStringAsync(
-                $"https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name={Uri.EscapeDataString(city)}"));
+                $"https://geocoding-api.open-meteo.com/v1/search?count=1&language={Localization.Culture.TwoLetterISOLanguageName}&name={Uri.EscapeDataString(city)}"));
             if (!geo.RootElement.TryGetProperty("results", out var res) || res.GetArrayLength() == 0)
             {
-                Error = $"'{city}' bulunamadı";
+                Error = Localization.F("'{0}' bulunamadı", city);
                 fetchedCity = city;
                 fetched = DateTime.Now;
                 return;
@@ -104,7 +104,7 @@ static class WeatherService
     public static (string Icon, string Text) Describe(int code)
     {
         var (icon, text) = DescribeTr(code);
-        return (icon, Localization.En && ConditionsEn.TryGetValue(text, out var en) ? en : text);
+        return (icon, !Localization.Turkish && ConditionsEn.TryGetValue(text, out var en) ? Localization.T(en) : text);
     }
 
     static (string Icon, string Text) DescribeTr(int code) => code switch

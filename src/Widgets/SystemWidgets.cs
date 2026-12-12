@@ -296,9 +296,10 @@ class MonthCalendar : StackPanel
     {
         title.Text = month.ToString("MMMM yyyy", Tr.C);
         grid.Children.Clear();
-        foreach (var n in Localization.En ? new[] { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" } : new[] { "Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz" })
+        var weekdays = Tr.C.DateTimeFormat.ShortestDayNames; // Sunday-first from .NET.
+        for (var day = 1; day <= 7; day++)
         {
-            var t = Ui.Text(n, 11, "FgDim", FontWeights.SemiBold);
+            var t = Ui.Text(weekdays[day % 7], 11, "FgDim", FontWeights.SemiBold);
             t.HorizontalAlignment = HorizontalAlignment.Center;
             t.Margin = new Thickness(0, 0, 0, 4);
             grid.Children.Add(t);

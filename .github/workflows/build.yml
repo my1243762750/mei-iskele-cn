@@ -1,4 +1,4 @@
-name: Build
+name: 构建
 
 on:
   push:
@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '9.0.x'
-      - name: Derle
+      - name: 编译 Windows 应用
         run: dotnet build src -c Release

@@ -223,12 +223,13 @@ static class AiLimits
         if (t == null) return "";
         var d = t.Value - DateTime.Now;
         if (d <= TimeSpan.Zero) return Localization.T("sıfırlandı");
-        var (dd, hh, mm) = Localization.En ? ("d", "h", "m") : ("g", "sa", "dk");
+        var (dd, hh, mm) = Localization.SimplifiedChinese ? ("天", "小时", "分钟")
+            : Localization.Turkish ? ("g", "sa", "dk") : ("d", "h", "m");
         if (d.TotalHours >= 24) return $"{(int)d.TotalDays}{dd} {d.Hours}{hh}";
         return d.TotalHours >= 1 ? $"{(int)d.TotalHours}{hh} {d.Minutes}{mm}" : $"{d.Minutes}{mm}";
     }
 
-    public static string Pct(double p) => Localization.En ? $"{p:0}%" : $"%{p:0}";
+    public static string Pct(double p) => Localization.Turkish ? $"%{p:0}" : $"{p:0}%";
     public static string Num(long n) => n >= 1_000_000 ? $"{n / 1e6:0.0}M" : n >= 1000 ? $"{n / 1e3:0.0}k" : n.ToString();
 
     public static string LevelKey(double p) => p >= 85 ? "Warn" : p >= 60 ? "Accent" : "Good";
@@ -308,7 +309,7 @@ class AiLimitWidget : Widget
         week.Label = u.L2;
         session.Set(u.Session);
         week.Set(u.Week);
-        string extra = tool == "Claude" && AiLimits.Tokens is { } t && t.TopModel.Length > 0 ? $"{(u.Plan.Length > 0 ? u.Plan.Replace("Claude ", "") + " · " : "")}{t.TopModel} · {(Localization.En ? "today" : "bugün")} {AiLimits.Num(t.Output)}" : u.Detail;
+        string extra = tool == "Claude" && AiLimits.Tokens is { } t && t.TopModel.Length > 0 ? $"{(u.Plan.Length > 0 ? u.Plan.Replace("Claude ", "") + " · " : "")}{t.TopModel} · {Localization.T("Bugün")} {AiLimits.Num(t.Output)}" : u.Detail;
         foot.Text = $"{tool} · {extra}";
         ToolTip = Localization.F("{0} — son güncelleme {1:HH:mm}", tool, u.UpdatedAt);
     }

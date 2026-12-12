@@ -62,7 +62,7 @@ class DockWindow : Window
     public Grid RootGrid => root;
 
     /// <summary>Büyütme için dock'un kenarından uzağa ayrılan saydam ek yükseklik (DIP).</summary>
-    static double MagnifyExtra => S.Magnify > 1.01 ? Math.Ceiling((S.Magnify - 1) * CardH) + 6 : 0;
+    internal static double MagnifyExtra => S.Magnify > 1.01 ? Math.Ceiling((S.Magnify - 1) * CardH) + 6 : 0;
     bool registered, fullscreenHidden, editMode, shown = true;
     int tickCount;
     DateTime lastWanted = DateTime.Now;
@@ -153,7 +153,7 @@ class DockWindow : Window
     {
         Icon = Brand.Source; // Native application identity.
         MonitorHandle = monitor;
-        Title = "Iskele";
+        Title = Product.Name;
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -878,7 +878,6 @@ class DockWindow : Window
         var m=new ContextMenu { StaysOpen=false };
         m.Items.Add(Item("Widget’ları düzenle…",PickerWindow.Open));
         m.Items.Add(Item("Ayarlar…",SettingsWindow.Open));
-        if(Updater.Available is { } update) m.Items.Add(Item(Localization.F("Güncelle: Iskele {0}",update.Version.ToString(3)),()=>_=Updater.InstallAsync(),!Updater.Busy));
         m.Items.Add(new Separator());
         var layout=Item("Yerleşim",()=>{});
         MenuItem Choice(string text,bool selected,Action action)
@@ -903,9 +902,9 @@ class DockWindow : Window
         return m;
     }
 
-    public static MenuItem Item(string header, Action a, bool enabled = true)
+    public static MenuItem Item(string header, Action a, bool enabled = true, bool translate = true)
     {
-        var i = new MenuItem { Header = Localization.T(header), IsEnabled = enabled };
+        var i = new MenuItem { Header = translate ? Localization.T(header) : header, IsEnabled = enabled };
         i.Click += (_, _) => a();
         return i;
     }

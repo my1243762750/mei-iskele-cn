@@ -1,49 +1,27 @@
-# Değişiklik günlüğü
+# mei-iskele-cn 更新记录
 
-Sürümler [Semantic Versioning](https://semver.org/lang/tr/) düzenini izler.
+## 1.2.2
 
-## [1.0.3] — 2026-11-22
+- 修复图标悬停时在空隙和放大区域边缘反复缩放的问题。光标离开整个悬停范围后，图标平滑缩回。
+- 开始和分类按钮保持固定，避免被最左侧放大的应用图标盖住。
 
-### Düzeltme
-- WhatsApp gibi Microsoft Store'dan kurulan uygulamalar dock'ta anlamsız bir pencere simgesiyle görünüyordu (programın içindeki yer tutucu simge). Iskele artık uygulamanın kimliğini bulup Başlat menüsündeki gerçek logosunu gösteriyor; ses panelinde, pencere önizlemesinde ve gruplarda da aynı logo kullanılıyor. Uygulamanın pencereleri sabitlenmiş simgesiyle tek yerde toplanıyor.
+## 1.2.1
 
-## [1.0.2] — 2026-11-21
+- 展开分类时，从 Windows Shell 加载应用、文件、文件夹和系统入口图标。
 
-### Düzeltme
-- Dock bazen Chrome gibi normal pencerelerin arkasında kalıyordu: Windows "her zaman üstte" bayrağı açık pencereyi zaman zaman normal pencerelerin altına sıralayabiliyor. Iskele artık her pencere değişiminde (ve yarım saniyede bir) bunu denetleyip kendini yeniden en üste alıyor. Menülere, açılır panellere ve tam ekranda gizlenmeye dokunmaz.
+## 1.2.0
 
-## [1.0.1] — 2026-11-20
+- 在开始按钮旁加入分类菜单，支持管理应用、文件和文件夹。
+- 支持迁移 Pickets 布局，重复导入时合并条目。Windows 系统入口可独立使用。
 
-### Yeni
-- Uygulama içi güncelleme: Iskele yeni sürümleri GitHub'dan denetler (açılıştan kısa süre sonra ve 12 saatte bir), dock menüsünde ve Ayarlar → Genel'de **Güncelle** seçeneği çıkar. Onaylayınca kurulum dosyası indirilir, SHA256 ile doğrulanır, sessizce kurulur ve Iskele yeniden açılır; ayarlar korunur.
-- Ayarlar → Genel → **Güncellemeler**: otomatik denetimi kapatma anahtarı ve "Şimdi denetle".
+## 1.1.1
 
-## [1.0.0] — 2026-11-20
+- 合并独立启动器和应用窗口的重复图标。迅雷等应用的窗口会归到已固定的图标。
 
-İlk herkese açık sürüm.
+## 1.1.0
 
-### Dock
-- Şerit ve Balon yerleşimleri; alt/üst kenar, hap/tam genişlik, boyut, aralık ve iç boşluk ayarları.
-- Sürükleyerek kenar değiştirme, kilit, otomatik gizleme, tam ekranda gizlenme, AppBar kaydı.
-- Çoklu monitör: ana ekran, her ekran ya da imleci takip et.
-- Siyah, Beyaz, Gece, Cam, iOS Cam (HLSL canlı kırılma) ve Sade temaları; 8 vurgu rengi.
-- Görev çubuğu güvencesi: durum dosyası, bekçi süreç ve `--restore` komutu; kurulum ve kaldırma, kalmış durumu dosyalara dokunmadan önce geri yükler.
+- 增加简体中文并设为默认语言，保留英语和土耳其语。
+- 补全应用、窗口、分组和 Dock 右键菜单的翻译，为强制结束任务加入确认。
+- 默认保留 Windows 任务栏，加入独立的安装目录、配置目录、开始菜单入口和卸载记录。
 
-### Uygulamalar
-- Sabitlenmiş uygulamalar ve açık pencereler, canlı önizlemeler, Mac tarzı büyütme.
-- Win+1…0 ve Win+T kısayolları, sürükleyerek sabitleme ve sıralama, Steam oyun simgeleri.
-- Sistem tepsisi, Wi‑Fi ve Bluetooth listeleri.
-
-### Widget'lar
-- 10 kategoride 79 widget: saatler, verimlilik, sistem, uygulamalar & dosyalar, medya & ses, hava durumu, AI limitleri, geliştirici, finans ve borsa.
-- Widget seçicide canlı önizlemeli kart ızgarası, kategori listesi ve arama; kart içi ayarlar.
-
-### Diğer
-- Türkçe ve İngilizce arayüz.
-- Uyarılar ve otomasyonlar: toplantı öncesi müzik duraklatma, AI limit uyarıları, yenileme hatırlatıcıları, sessiz saatler.
-- Kurulum programı: kullanıcı başına kurulum (yönetici izni yok), Başlat menüsü kısayolu, sessiz kurulum (`--silent`).
-- Kaldırma: Iskele Ayarlar → Genel → **Iskele'yi kaldır** ya da Windows Ayarlar → Uygulamalar; kişisel verilerin silinmesi isteğe bağlı.
-
-[1.0.2]: ../../releases/tag/v1.0.2
-[1.0.1]: ../../releases/tag/v1.0.1
-[1.0.0]: ../../releases/tag/v1.0.0
+分支基于 Iskele v1.0.3。更早的改动见 [上游更新记录](https://github.com/iskele-dock/iskele/blob/c5b662dc2672da15b61995e727605bfa72f8eb17/CHANGELOG.md)。

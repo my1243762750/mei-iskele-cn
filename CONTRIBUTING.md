@@ -1,25 +1,7 @@
-# Katkı rehberi
+# 参与 mei-iskele-cn
 
-Iskele'ye ilginiz için teşekkürler!
+请在 [GitHub Issues](https://github.com/my1243762750/mei-iskele-cn/issues) 反馈问题或建议。报告故障时，附上 Iskele-CN 和 Windows 的版本、复现步骤、预期结果和实际结果。如果附带截图或诊断报告，请先移除用户名、文件路径及其他个人信息。
 
-## Hata bildirimi
+提交代码前，请按[构建指南](docs/DEVELOPMENT.md)运行与改动相关的测试。新增界面文案时，同步更新英语和简体中文资源。修改 Dock、任务栏或窗口分组时，说明验证过的布局和场景。提交拉取请求时，写明改动目的和测试命令。
 
-[Issues](../../issues) sayfasında yeni bir kayıt açın ve şunları ekleyin:
-
-- Iskele sürümü (Ayarlar penceresinin sol üstünde yazar) ve Windows sürümü
-- Sorunu yeniden oluşturma adımları
-- Mümkünse Ayarlar → Geri bildirim ve hata raporu ile kaydedilen rapor
-
-Raporu paylaşmadan önce içinde kişisel bilgi (dosya yolları, pencere başlıkları vb.) olup olmadığını kontrol edin.
-
-## Kod katkısı
-
-1. Depoyu fork'layın ve bir dal açın.
-2. Değişikliğinizi yapın; `dotnet build src -c Release` uyarı eklemeden derlenmeli.
-3. `Iskele.exe --feature-tests <klasör>` çalıştırıp `results.txt` içinde `FAIL` olmadığını kontrol edin.
-4. Kullanıcıya görünen yeni metinler için `src/Localization.cs` içine İngilizce karşılığını ekleyin.
-5. Pull request açın; ne değiştiğini ve nasıl denediğinizi kısaca yazın.
-
-Görev çubuğuna dokunan kodda (`TaskbarGuard.cs`, `DockRecovery.cs`) özellikle dikkatli olun: Iskele hangi durumda kapanırsa kapansın görev çubuğu geri gelmelidir.
-
-Katkılarınız projenin lisansı olan [GPL v3](LICENSE) ile yayınlanır.
+向本项目提交的代码按 [GPL-3.0](LICENSE) 许可分发。

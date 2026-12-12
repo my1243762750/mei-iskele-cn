@@ -5,7 +5,7 @@ using System.Windows.Media.Imaging;
 namespace Iskele;
 static class UiIntegrationChecks
 {
-    static void Pump(int ms)
+    internal static void Pump(int ms)
     {
         var frame=new DispatcherFrame();
         var timer=new DispatcherTimer(DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(ms)};

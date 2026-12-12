@@ -117,27 +117,21 @@ class SettingsWindow : PanelWindow
 
         // ── Genel
         p.Children.Add(Section("Genel"));
-        p.Children.Add(Row("Arayüz dili", "Türkçe veya İngilizce; mevcut pencereler yeniden açılır",
-            Ui.Segmented(["Türkçe", "English (beta)"], S.Language == "en" ? 1 : 0, i =>
+        string[] languages = [Localization.DefaultLanguage, "en", "tr"];
+        p.Children.Add(Row("Arayüz dili", "Türkçe, İngilizce veya Basitleştirilmiş Çince",
+            Ui.Segmented(["简体中文", "English", "Türkçe"], Array.IndexOf(languages, Localization.NormalizeLanguage(S.Language)), i =>
             {
-                S.Language = i == 1 ? "en" : "tr"; Apply();
+                S.Language = languages[i]; Apply();
                 current?.Close(); Open();
             })));
 
         p.Children.Add(Row("Windows ile başlat", "Oturum açınca Iskele kendiliğinden açılır",
             Switch(Startup.Enabled, true, i => { try { Startup.Enabled = i == 0; } catch (Exception ex) { App.Log(ex); } })));
 
-        // Güncellemeler: elle denetim / güncelleme bağlantısı + otomatik denetim anahtarı
-        var updateLink = PanelRows.Link(Updater.Available is { } avail ? Localization.F("Güncelle: {0}", avail.Version.ToString(3)) : Localization.T("Şimdi denetle"),
-            () => _ = Updater.Available != null ? Updater.InstallAsync() : Updater.CheckAsync(manual: true));
-        updateLink.Margin = new Thickness(0, 0, 14, 0); updateLink.VerticalAlignment = VerticalAlignment.Center;
-        var updatePanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        updatePanel.Children.Add(updateLink);
-        updatePanel.Children.Add(Switch(S.CheckUpdates, true, i => { S.CheckUpdates = i == 0; S.Save(); if (S.CheckUpdates) Updater.Start(); else Updater.Stop(); }));
-        p.Children.Add(Row("Güncellemeler", Localization.F("Sürüm {0} · yeni sürümleri GitHub'dan denetler", Updater.Current.ToString(3)), updatePanel));
-
         var dataLink = PanelRows.Link("Klasörü aç", () => App.Open(Settings.Dir));
         p.Children.Add(Row("Veri klasörü", "Ayarlar, notlar ve ekran süresi yalnızca bu bilgisayarda tutulur", dataLink));
+        p.Children.Add(PanelRows.Link("Ayarları dışa aktar…", ExportSettings));
+        p.Children.Add(PanelRows.Link(DockCategories.ManageText, CategoriesWindow.ShowPanel));
 
         p.Children.Add(Row("Iskele'yi kaldır", Uninstaller.Available
                 ? "Iskele kapanır, görev çubuğu geri gelir ve program bu bilgisayardan silinir"
@@ -147,6 +141,28 @@ class SettingsWindow : PanelWindow
 
 
         BuildLayout(p);
+    }
+
+    void ExportSettings()
+    {
+        var picker = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = Localization.T("Ayarları dışa aktar…"),
+            FileName = "Iskele-CN-settings.json",
+            Filter = "JSON (*.json)|*.json",
+            DefaultExt = ".json",
+        };
+        if (picker.ShowDialog(this) != true) return;
+        try
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(S, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            AtomicFile.Write(picker.FileName, json, backup: false);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, Localization.F("Ayarlar dışa aktarılamadı: {0}", ex.Message),
+                Product.Name, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     // ───────── yerleşim: macOS Sistem Ayarları / Windows 11 tarzı kenar çubuğu + gruplanmış satırlar ─────────
