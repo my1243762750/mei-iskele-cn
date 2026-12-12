@@ -229,7 +229,7 @@ class PickerWindow : UserControl // Embedded in Settings; this is no longer a se
         card = new Border
         {
             CornerRadius = new CornerRadius(14), Padding = new Thickness(8,8,8,10), Margin = new Thickness(0, 0, 16, 16),
-            Child = Ui.Col(g, name, desc, options), Tag="widget:"+info.Id, Cursor = Cursors.Hand, BorderThickness = new Thickness(1), ToolTip = info.Description,
+            Child = Ui.Col(g, name, desc, options), Tag="widget:"+info.Id, Cursor = Cursors.Hand, BorderThickness = new Thickness(1), ToolTip = desc.Text,
         };
         card.VerticalAlignment=VerticalAlignment.Top; // Opening one card must not stretch its neighbors.
         card.SetResourceReference(Border.BackgroundProperty, "DockBg");

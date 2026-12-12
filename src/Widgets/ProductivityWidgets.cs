@@ -13,6 +13,10 @@ namespace Iskele;
 /// </summary>
 static class ScreenTime
 {
+    // Keep these storage keys stable across language changes.
+    internal const string UnknownApp = "Diğer";
+    internal const string OtherSites = "Diğer siteler";
+
     public class Day
     {
         public int Total { get; set; }
@@ -67,7 +71,7 @@ static class ScreenTime
         var parts = title.Split([" - ", " – ", " — ", " | "], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         if (parts.Count > 1) parts.RemoveAt(parts.Count - 1);   // tarayıcı adı
         var s = parts.LastOrDefault() ?? "";
-        return s.Length is > 0 and < 40 ? s : "Diğer siteler";
+        return s.Length is > 0 and < 40 ? s : OtherSites;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -148,7 +152,7 @@ static class ScreenTime
 
     public static string FriendlyName(string exe)
     {
-        if (exe.Length == 0) return "Diğer";
+        if (exe.Length == 0) return UnknownApp;
         try
         {
             var d = FileVersionInfo.GetVersionInfo(exe).FileDescription;
@@ -161,7 +165,7 @@ static class ScreenTime
     public static string Format(int sec)
     {
         int h = sec / 3600, m = sec % 3600 / 60;
-        return h > 0 ? $"{h}sa {m}dk" : $"{m}dk";
+        return h > 0 ? Localization.F("{0}sa {1}dk", h, m) : Localization.F("{0}dk", m);
     }
 }
 

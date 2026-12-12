@@ -163,7 +163,7 @@ static class WidgetRegistry
         {
             var w = info.Create();
             w.Id = id;
-            if (id != "apps") w.ToolTip ??= info.Name;   // uygulama simgelerinin kendi ipuçları var
+            if (id != "apps") w.ToolTip ??= Localization.T(info.Name);   // uygulama simgelerinin kendi ipuçları var
             return w;
         }
         catch (Exception ex)

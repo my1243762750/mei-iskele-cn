@@ -162,6 +162,16 @@ Günün ne kadarı geçti|How much of the day has passed
 Ayın ne kadarı geçti|How much of the month has passed
 Günü tek çizgide: uygulama türleri, odak turları, toplantılar, gün doğumu/batımı|Your day on one line: app types, focus rounds, meetings, sunrise/sunset
 Bugün bilgisayar başında geçen süre, saat saat|Time at the computer today, hour by hour
+Son 7 gün · ortalama {0}|Last 7 days · daily average {0}
+Dün|Yesterday
+Saat saat|Hourly breakdown
+Siteler|Websites
+Web sitelerini de say|Track website usage too
+Bu gün için kayıt yok.|No usage recorded for this day.
+Diğer|Other
+Diğer siteler|Other websites
+{0}sa {1}dk|{0}h {1}m
+{0}dk|{0}m
 25 dk odak, 5 dk mola turları|25 min focus, 5 min break rounds
 Tek tıkla geri sayım; tekerle süreyi ayarla|One-click countdown; scroll to set the time
 Başlat / duraklat; sağ tıkla sıfırla|Start / pause; right-click to reset

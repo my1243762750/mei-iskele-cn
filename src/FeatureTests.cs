@@ -102,11 +102,85 @@ static class FeatureTests
             Check(true, "New feature windows render without exception");
             UiIntegrationChecks.Run(output,Check); // User-requested material, inline configuration, menus and spacing.
             CheckHoverStabilityScenes(Check);
+            CheckScreenTimeLocalization(output, Check);
         }
         catch (Exception ex) { results.Add("FAIL " + ex); }
         File.WriteAllLines(Path.Combine(output, "results.txt"), results);
         return results.Any(r => r.StartsWith("FAIL")) ? 1 : 0;
     }
+    static void CheckScreenTimeLocalization(string output, Action<bool, string> check)
+    {
+        static IEnumerable<TextBlock> TextBlocks(DependencyObject element)
+        {
+            if (element is TextBlock text) yield return text;
+            foreach (var child in LogicalTreeHelper.GetChildren(element).OfType<DependencyObject>())
+                foreach (var nested in TextBlocks(child))
+                    yield return nested;
+        }
+
+        var settings = App.Settings;
+        var language = settings.Language;
+        var trackSites = settings.TrackSites;
+        var day = ScreenTime.Today;
+        var original = (day.Total, day.Hours, day.Apps, day.Sites);
+        try
+        {
+            settings.TrackSites = false;
+            day.Total = 47 * 60;
+            day.Hours = new int[24];
+            day.Hours[15] = 17 * 60;
+            day.Hours[16] = 30 * 60;
+            day.Apps = new() { ["Example Editor"] = 30 * 60, ["Example Browser"] = 16 * 60, [ScreenTime.UnknownApp] = 60 };
+            day.Sites = [];
+            foreach (var (lang, name, minutes, hours, weekly, hourly, track, yesterday) in new[]
+            {
+                ("zh-CN", "屏幕使用时间", "47 分钟", "1 小时 5 分钟", "近 7 天 · 日均 6 分钟", "按小时统计", "同时统计网站使用时间", "昨天"),
+                ("en", "Screen time", "47m", "1h 5m", "Last 7 days · daily average 6m", "Hourly breakdown", "Track website usage too", "Yesterday"),
+                ("tr", "Ekran süresi", "47dk", "1sa 5dk", "Son 7 gün · ortalama 6dk", "Saat saat", "Web sitelerini de say", "Dün"),
+            })
+            {
+                settings.Language = lang;
+                var widget = WidgetRegistry.Create("screentime");
+                check(widget != null && widget.ToolTip as string == name && TextBlocks(widget).Any(t => t.Text == minutes) && ScreenTime.Format(3900) == hours,
+                    $"Screen-time widget tooltip and duration for {lang}");
+                var panel = ScreenTimePanel.Build();
+                var blocks = TextBlocks(panel).ToArray();
+                var labels = blocks.Select(t => t.Text).ToArray();
+                check(labels.Contains(minutes) && labels.Contains(weekly) && labels.Contains(hourly) && labels.Contains(track) &&
+                    labels.Contains("Example Editor") && blocks.Any(t => t.ToolTip as string == minutes) && Localization.T("Dün") == yesterday,
+                    $"Screen-time detail and chart tooltips for {lang}");
+                if (lang == "zh-CN")
+                {
+                    var window = new Window
+                    {
+                        Width = 416, SizeToContent = SizeToContent.Height, WindowStyle = WindowStyle.None,
+                        ShowInTaskbar = false, ShowActivated = false, Background = Ui.B("DockBg"),
+                        FontFamily = Ui.Font, Content = new PopupSurface(panel, 16, new Thickness(14)),
+                    };
+                    window.Show();
+                    Snapshot(window, Path.Combine(output, "screen-time-zh-CN.png"));
+                }
+            }
+            settings.Language = "zh-CN";
+            day.Apps["Saat saat"] = 90;
+            day.Sites = new() { ["example.org"] = 61, [ScreenTime.OtherSites] = 60 };
+            var websiteLabels = TextBlocks(ScreenTimePanel.Build()).Select(t => t.Text).ToArray();
+            check(new[] { "其他", "网站", "其他网站", "example.org", "Saat saat" }.All(websiteLabels.Contains),
+                "Screen-time categories translate only the stored fallback names");
+            day.Apps = [];
+            day.Sites = [];
+            day.Total = 0;
+            check(TextBlocks(ScreenTimePanel.Build()).Any(t => t.Text == "当天暂无使用记录。"),
+                "Screen-time empty state is translated");
+        }
+        finally
+        {
+            settings.Language = language;
+            settings.TrackSites = trackSites;
+            (day.Total, day.Hours, day.Apps, day.Sites) = original;
+        }
+    }
+
     static void CheckCategories(string output, Action<bool, string> check)
     {
         var folder = Path.Combine(output, "category-fixture");

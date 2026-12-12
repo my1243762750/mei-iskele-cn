@@ -35,7 +35,7 @@ static class ScreenTimePanel
         // hafta: son 7 gün toplamları, seçili gün vurgulu
         var weekStart = day.AddDays(-6);
         var totals = Enumerable.Range(0, 7).Select(i => (double)ScreenTime.LoadDay(weekStart.AddDays(i)).Total).ToArray();
-        var wh = Ui.Text($"Son 7 gün · ortalama {ScreenTime.Format((int)totals.Average())}", 12, "FgDim", FontWeights.SemiBold);
+        var wh = Ui.RawText(Localization.F("Son 7 gün · ortalama {0}", ScreenTime.Format((int)totals.Average())), 12, "FgDim", FontWeights.SemiBold);
         wh.Margin = new Thickness(0, 12, 0, 4);
         p.Children.Add(wh);
         p.Children.Add(new MiniBars { Height = 44, Values = totals });
@@ -59,8 +59,8 @@ static class ScreenTimePanel
         p.Children.Add(new MiniBars { Height = 44, Values = d.Hours.Select(x => (double)x).ToArray() });
 
         // uygulamalar
-        Rows(p, "Uygulamalar", d.Apps, 7);
-        if (d.Sites.Count > 0) Rows(p, "Siteler", d.Sites, 6);
+        Rows(p, "Uygulamalar", d.Apps, ScreenTime.UnknownApp, 7);
+        if (d.Sites.Count > 0) Rows(p, "Siteler", d.Sites, ScreenTime.OtherSites, 6);
         else if (!App.Settings.TrackSites)
         {
             var hint = PanelRows.Link("Web sitelerini de say", () => { App.Settings.TrackSites = true; App.Settings.Save(); go(day); });
@@ -70,7 +70,7 @@ static class ScreenTimePanel
         return p;
     }
 
-    static void Rows(StackPanel p, string title, Dictionary<string, int> data, int take)
+    static void Rows(StackPanel p, string title, Dictionary<string, int> data, string fallbackName, int take)
     {
         if (data.Count == 0) return;
         var h = Ui.Text(title, 12, "FgDim", FontWeights.SemiBold);
@@ -83,7 +83,8 @@ static class ScreenTimePanel
             var t = Ui.Text(ScreenTime.Format(sec), 12, "FgDim");
             DockPanel.SetDock(t, Dock.Right);
             row.Children.Add(t);
-            row.Children.Add(Ui.RawText(name, 12.5, "Fg", FontWeights.SemiBold));
+            var displayName = name == fallbackName ? Localization.T(name) : name;
+            row.Children.Add(Ui.RawText(displayName, 12.5, "Fg", FontWeights.SemiBold));
             p.Children.Add(row);
             p.Children.Add(new MiniSlider { Interactive = false, Height = 4, Value = (double)sec / max, Margin = new Thickness(0, 3, 0, 2) });
         }

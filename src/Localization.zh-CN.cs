@@ -125,6 +125,16 @@ How much of the day has passed|今日已过去的时间
 How much of the month has passed|本月已过去的时间
 Your day on one line: app types, focus rounds, meetings, sunrise/sunset|在一条时间线上查看应用使用、专注时段、会议和日出日落
 Time at the computer today, hour by hour|按小时查看今天的电脑使用时间
+Last 7 days · daily average {0}|近 7 天 · 日均 {0}
+Yesterday|昨天
+Hourly breakdown|按小时统计
+Websites|网站
+Track website usage too|同时统计网站使用时间
+No usage recorded for this day.|当天暂无使用记录。
+Other|其他
+Other websites|其他网站
+{0}h {1}m|{0} 小时 {1} 分钟
+{0}m|{0} 分钟
 25 min focus, 5 min break rounds|专注 25 分钟，休息 5 分钟
 One-click countdown; scroll to set the time|点击开始倒计时，滚动设置时长
 Start / pause; right-click to reset|点击开始或暂停，右键重置
