@@ -103,6 +103,7 @@ static class FeatureTests
             UiIntegrationChecks.Run(output,Check); // User-requested material, inline configuration, menus and spacing.
             CheckHoverStabilityScenes(Check);
             CheckScreenTimeLocalization(output, Check);
+            CheckCategoryManagerLayout(output, Check);
         }
         catch (Exception ex) { results.Add("FAIL " + ex); }
         File.WriteAllLines(Path.Combine(output, "results.txt"), results);
@@ -230,11 +231,106 @@ static class FeatureTests
                 "Expanding a category loads real file and Windows system icons from the Shell worker");
             var panel = new CategoriesWindow();
             panel.Show();
-            Snapshot(panel, Path.Combine(output, "categories-zh-CN.png"));
+            panel.UpdateLayout();
             panel.Close();
             check(true, "Category manager renders with an imported layout");
         }
         finally { settings.Categories = categories; }
+    }
+
+    static void CheckCategoryManagerLayout(string output, Action<bool, string> check)
+    {
+        static IEnumerable<T> Descendants<T>(DependencyObject element) where T : DependencyObject
+        {
+            if (element is T value) yield return value;
+            foreach (var child in LogicalTreeHelper.GetChildren(element).OfType<DependencyObject>())
+                foreach (var nested in Descendants<T>(child))
+                    yield return nested;
+        }
+
+        static bool HasLoadedIcon(DependencyObject element)
+        {
+            if (element is Image { Source.IsFrozen: true }) return true;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+                if (HasLoadedIcon(VisualTreeHelper.GetChild(element, i))) return true;
+            return false;
+        }
+
+        var settings = App.Settings;
+        var originalCategories = settings.Categories;
+        var originalLanguage = settings.Language;
+        var originalTheme = settings.Theme;
+        var pins = settings.Pins;
+        var fixture = Path.Combine(output, "category-preview");
+        Directory.CreateDirectory(fixture);
+        var officeFolder = Directory.CreateDirectory(Path.Combine(fixture, "项目资料")).FullName;
+        var notes = Path.Combine(fixture, "会议记录.txt");
+        var schedule = Path.Combine(fixture, "进度计划.csv");
+        var brief = Path.Combine(fixture, "项目简报.pdf");
+        foreach (var path in new[] { notes, schedule, brief }) File.WriteAllText(path, "Category manager fixture");
+        var office = new AppGroup { Name = "办公资料", Items = [officeFolder, brief, notes, schedule, "system:computer", "system:control-panel"] };
+        settings.Categories =
+        [
+            new() { Name = "创作工具" }, office, new() { Name = "上网与通讯" }, new() { Name = "影音娱乐" },
+            new() { Name = "游戏与模拟器" }, new() { Name = "系统工具" }, new() { Name = "待整理" },
+        ];
+        settings.Language = "zh-CN";
+        ListBox List(CategoriesWindow panel, SelectionMode mode) => Descendants<ListBox>(panel).Single(list => list.SelectionMode == mode);
+        Button ActionButton(CategoriesWindow panel, string text) => Descendants<Button>(panel)
+            .Single(button => System.Windows.Automation.AutomationProperties.GetName(button) == text);
+        static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        try
+        {
+            foreach (var (theme, suffix) in new[] { ("midnight", ""), ("white", "-light") })
+            {
+                settings.Theme = theme;
+                Theme.Apply(theme);
+                var panel = new CategoriesWindow { ShowActivated = false };
+                var nav = List(panel, SelectionMode.Single);
+                var items = List(panel, SelectionMode.Extended);
+                nav.SelectedItem = office;
+                panel.Show();
+                panel.UpdateLayout();
+                var timer = System.Diagnostics.Stopwatch.StartNew();
+                while (!HasLoadedIcon(items) && timer.Elapsed < TimeSpan.FromSeconds(5)) UiIntegrationChecks.Pump(25);
+                check(items.Items.Count == 6 && HasLoadedIcon(items), $"Category manager shows native icons and all selected category entries in {theme}");
+                Snapshot(panel, Path.Combine(output, $"categories-zh-CN{suffix}.png"));
+            }
+            var controls = new CategoriesWindow();
+            var navList = List(controls, SelectionMode.Single);
+            var itemList = List(controls, SelectionMode.Extended);
+            var name = Descendants<TextBox>(controls).Single();
+            navList.SelectedItem = office;
+            var remove = ActionButton(controls, "移除所选项目");
+            check(!remove.IsEnabled, "Category manager disables removal until an item is selected");
+            itemList.SelectedItem = itemList.Items[2];
+            Click(remove);
+            check(itemList.Items.Count == 5 && File.Exists(notes) && !office.Items.Contains(notes) && settings.Pins == pins,
+                "Removing a category reference preserves the file and Dock pins");
+            Click(ActionButton(controls, "新建分类"));
+            name.Text = "预览分类";
+            Click(ActionButton(controls, "保存"));
+            var created = navList.SelectedItem as AppGroup;
+            check(created?.Name == "预览分类" && itemList.Items.Count == 0 && !remove.IsEnabled,
+                "Category creation selects the new empty category");
+            Click(ActionButton(controls, "重命名"));
+            name.Text = "预览已重命名";
+            Click(ActionButton(controls, "保存"));
+            check(created?.Name == "预览已重命名" && ReferenceEquals(navList.SelectedItem, created),
+                "Inline category rename preserves the selected category");
+            Click(ActionButton(controls, "重命名"));
+            name.Text = "不保存";
+            Click(ActionButton(controls, "取消"));
+            check(created?.Name == "预览已重命名", "Cancelling inline rename leaves the category intact");
+            controls.Close();
+        }
+        finally
+        {
+            settings.Categories = originalCategories;
+            settings.Language = originalLanguage;
+            settings.Theme = originalTheme;
+            Theme.Apply(originalTheme);
+        }
     }
 
     static void CheckLocalizedMenus(Action<bool, string> check)

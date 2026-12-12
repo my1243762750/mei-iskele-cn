@@ -42,6 +42,10 @@ static partial class Localization
     const string Translations = """
 Kategoriler|Categories
 Kategorileri yönet…|Manage categories…
+Kategori yönetimi|Manage categories
+{0} öğe|{0} items
+1 öğe|1 item
+İptal|Cancel
 Pickets kategorilerini içe aktar…|Import Pickets categories…
 {0} kategori · {1} öğe eklendi · {2} kullanılamayan öğe atlandı|{0} categories · {1} items added · {2} unavailable items skipped
 Bu kategori boş.|This category is empty.

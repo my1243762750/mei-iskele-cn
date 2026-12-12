@@ -5,6 +5,10 @@ static partial class Localization
     const string ChineseTranslations = """
 Categories|分类
 Manage categories…|管理分类…
+Manage categories|管理分类
+{0} items|{0} 个项目
+1 item|1 个项目
+Cancel|取消
 Import Pickets categories…|导入 Pickets 分类…
 {0} categories · {1} items added · {2} unavailable items skipped|已处理 {0} 个分类，添加 {1} 个项目，跳过 {2} 个不可用项目
 This category is empty.|此分类为空。

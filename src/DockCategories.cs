@@ -50,6 +50,14 @@ static class DockCategories
         App.Open(entry);
     }
 
+    public static (string Glyph, string Location) ItemIcon(string entry)
+    {
+        var system = SystemItems.FirstOrDefault(item => entry == "system:" + item.Id);
+        return system.ClassId != null
+            ? (system.Glyph, "::" + system.ClassId)
+            : (Path.HasExtension(entry) ? "\uE8A5" : "\uE8B7", entry);
+    }
+
     public static ContextMenu BuildMenu()
     {
         var menu = new ContextMenu();
@@ -61,10 +69,9 @@ static class DockCategories
             {
                 var item = DockWindow.Item(ItemLabel(entry), () => Open(entry), translate: false);
                 if (!entry.StartsWith("system:", StringComparison.Ordinal)) item.ToolTip = entry;
-                var system = SystemItems.FirstOrDefault(x => entry == "system:" + x.Id);
-                string glyph = system.Glyph ?? (Path.HasExtension(entry) ? "\uE8A5" : "\uE8B7");
+                var (glyph, location) = ItemIcon(entry);
                 item.Icon = Ui.Glyph(glyph, 15, "FgDim");
-                icons.Add((item, system.ClassId == null ? entry : "::" + system.ClassId));
+                icons.Add((item, location));
                 section.Items.Add(item);
             }
             if (section.Items.Count == 0) section.Items.Add(DockWindow.Item("Bu kategori boş.", () => { }, enabled: false));

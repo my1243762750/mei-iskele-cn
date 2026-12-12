@@ -1,15 +1,54 @@
+using System.ComponentModel;
+using System.Windows.Automation;
 using Microsoft.Win32;
 
 namespace Iskele;
 
-sealed class CategoriesWindow : FeaturePanel
+sealed class CategoriesWindow : PanelWindow
 {
     static CategoriesWindow? active;
-    readonly ListBox categories = new() { DisplayMemberPath = nameof(AppGroup.Name) };
-    readonly ListBox entries = new() { DisplayMemberPath = nameof(EntryRow.Label), SelectionMode = SelectionMode.Extended, AllowDrop = true };
+    readonly ListBox categories = new();
+    readonly ListBox entries = new() { SelectionMode = SelectionMode.Extended, AllowDrop = true };
     readonly TextBox name;
-    readonly TextBlock status;
-    record EntryRow(string Target, string Label);
+    readonly DockPanel editor = new() { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 10) };
+    readonly TextBlock editorTitle = Ui.RawText("", 12, "Fg", FontWeights.SemiBold);
+    readonly TextBlock title = Ui.RawText("", 20, "Fg", FontWeights.SemiBold);
+    readonly TextBlock count = Ui.RawText("", 12, "FgDim");
+    readonly TextBlock empty = Ui.RawText("", 13, "FgDim");
+    readonly TextBlock status = Ui.RawText("", 12, "FgDim");
+    readonly StackPanel emptyState;
+    readonly Button[] categoryActions;
+    readonly Button removeEntries;
+    AppGroup? editingGroup;
+
+    AppGroup? Selected => categories.SelectedItem as AppGroup;
+
+    sealed class EntryRow : INotifyPropertyChanged
+    {
+        readonly string iconLocation;
+        bool requested;
+        public string Target { get; }
+        public string Label { get; }
+        public string Glyph { get; }
+        public string? LocationHint => Target.StartsWith("system:", StringComparison.Ordinal) ? null : Target;
+        public ImageSource? Icon { get; private set; }
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public EntryRow(string target)
+        {
+            Target = target;
+            Label = DockCategories.ItemLabel(target);
+            (Glyph, iconLocation) = DockCategories.ItemIcon(target);
+        }
+
+        public async Task LoadIcon()
+        {
+            if (requested) return;
+            requested = true;
+            Icon = await MenuIcons.GetAsync(iconLocation);
+            if (Icon != null) PropertyChanged?.Invoke(this, new(nameof(Icon)));
+        }
+    }
 
     public static void ShowPanel()
     {
@@ -21,46 +60,110 @@ sealed class CategoriesWindow : FeaturePanel
         panel.Activate();
     }
 
-    internal CategoriesWindow() : base(DockCategories.ManageText, 730, 490)
+    internal CategoriesWindow() : base("Kategori yönetimi",
+        Math.Min(802, SystemParameters.WorkArea.Width - 24),
+        Math.Min(514, SystemParameters.WorkArea.Height - 24))
     {
-        var layout = new Grid { Margin = new Thickness(20, 12, 20, 18) };
-        layout.RowDefinitions.Add(new() { Height = new GridLength(1, GridUnitType.Star) });
-        layout.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        layout.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        layout.ColumnDefinitions.Add(new() { Width = new GridLength(245) });
-        layout.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
+        Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/IskeleCN;component/CategoryManagerStyles.xaml"),
+        });
+
+        var page = new DockPanel { Margin = new Thickness(20, 16, 20, 18) };
+        Body.Children.Add(page);
+        var header = new DockPanel { Margin = new Thickness(2, 0, 0, 15) };
+        var close = new IconButton("\uE711", 11, 30) { ToolTip = Localization.T("Kapat") };
+        AutomationProperties.SetName(close, Localization.T("Kapat"));
+        close.Click += Close;
+        Place(header, close, Dock.Right);
+        var mark = new Border
+        {
+            Width = 34, Height = 34, CornerRadius = new CornerRadius(9), Margin = new Thickness(0, 0, 10, 0),
+            Child = CenteredGlyph("\uE8B7", 17),
+        };
+        mark.SetResourceReference(Border.BackgroundProperty, "AccentSoft");
+        header.Children.Add(Ui.Row(mark, Ui.Text("Kategori yönetimi", 21, "Fg", FontWeights.SemiBold)));
+        Place(page, header, Dock.Top);
+
+        status.TextWrapping = TextWrapping.Wrap;
+        status.Margin = new Thickness(2, 10, 2, 0);
+        status.Visibility = Visibility.Collapsed;
+        Place(page, status, Dock.Bottom);
+
+        var columns = new Grid();
+        columns.ColumnDefinitions.Add(new() { Width = new GridLength(0.31, GridUnitType.Star), MaxWidth = 212 });
+        columns.ColumnDefinitions.Add(new() { Width = new GridLength(12) });
+        columns.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
+        page.Children.Add(columns);
+
+        var left = new DockPanel();
+        var sideLabel = Ui.Text(DockCategories.MenuText, 12, "FgDim", FontWeights.SemiBold);
+        sideLabel.Margin = new Thickness(8, 3, 8, 8);
+        Place(left, sideLabel, Dock.Top);
+
+        var sidebarActions = new StackPanel { Margin = new Thickness(2, 8, 2, 0) };
+        sidebarActions.Children.Add(Button("Yeni kategori", () => BeginEdit(null), "ManagerPrimary", "\uE710"));
+        var import = Button(DockCategories.ImportText, Import, "ManagerQuiet");
+        import.Margin = new Thickness(0, 4, 0, 0);
+        sidebarActions.Children.Add(import);
+        Place(left, sidebarActions, Dock.Bottom);
 
         var nameInput = TodosWidget.Input("Kategori adı");
         name = nameInput.Box;
         name.MaxLength = 64;
-        nameInput.Host.Margin = new Thickness(0, 8, 0, 0);
-        var left = new DockPanel { Margin = new Thickness(0, 0, 12, 0) };
-        AddBottom(left, Actions(Button("Yeni kategori", AddCategory), Button("Yeniden adlandır", RenameCategory)));
-        AddBottom(left, nameInput.Host);
+        AutomationProperties.SetName(name, Localization.T("Kategori adı"));
+        editorTitle.Margin = new Thickness(2, 0, 0, 6);
+        Place(editor, editorTitle, Dock.Top);
+        Place(editor, nameInput.Host, Dock.Top);
+        var editorActions = Ui.Row(Button("Kaydet", CommitEdit, "ManagerPrimary"), Button("İptal", EndEdit, "ManagerQuiet"));
+        editorActions.Margin = new Thickness(0, 5, 0, 0);
+        editor.Children.Add(editorActions);
+        Place(left, editor, Dock.Bottom);
         left.Children.Add(categories);
-        layout.Children.Add(left);
+        columns.Children.Add(Card(left, 10));
 
         var right = new DockPanel();
-        Grid.SetColumn(right, 1);
-        AddBottom(right, Actions(Button("Dosya ekle…", PickFiles), Button("Klasör ekle…", PickFolder), Button("Öğeyi kaldır", RemoveEntries)));
-        right.Children.Add(entries);
-        layout.Children.Add(right);
+        var rightHeader = new DockPanel { Margin = new Thickness(2, 0, 0, 10) };
+        var rename = Button("Yeniden adlandır", () => BeginEdit(Selected), "ManagerQuiet");
+        var removeCategory = Button("Kategoriyi kaldır", RemoveCategory, "ManagerQuiet");
+        Place(rightHeader, Ui.Row(rename, removeCategory), Dock.Right);
+        count.Margin = new Thickness(0, 2, 0, 0);
+        rightHeader.Children.Add(Ui.Col(title, count));
+        Place(right, rightHeader, Dock.Top);
 
-        var footer = Actions(Button(DockCategories.ImportText, Import), Button("Kategoriyi kaldır", RemoveCategory));
-        Grid.SetRow(footer, 1);
-        Grid.SetColumnSpan(footer, 2);
-        layout.Children.Add(footer);
-        status = Ui.Text("", 12, "FgDim");
-        status.TextWrapping = TextWrapping.Wrap;
-        status.Margin = new Thickness(0, 7, 0, 0);
-        Grid.SetRow(status, 2);
-        Grid.SetColumnSpan(status, 2);
-        layout.Children.Add(status);
-        Host.Children.Add(layout);
+        var footer = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var files = Button("Dosya ekle…", PickFiles, "ManagerPrimary", "\uE710");
+        var folder = Button("Klasör ekle…", PickFolder);
+        folder.Margin = new Thickness(6, 0, 0, 0);
+        removeEntries = Button("Öğeyi kaldır", RemoveEntries, "ManagerQuiet");
+        Place(footer, removeEntries, Dock.Right);
+        footer.Children.Add(Ui.Row(files, folder));
+        Place(right, footer, Dock.Bottom);
+        categoryActions = [rename, removeCategory, files, folder];
 
-        StyleList(categories, DockCategories.MenuText);
-        StyleList(entries, "Kategori öğeleri");
-        categories.SelectionChanged += (_, _) => SelectCategory();
+        var itemSurface = new Grid();
+        itemSurface.Children.Add(entries);
+        emptyState = Ui.Col(CenteredGlyph("\uE8B7", 26), empty);
+        emptyState.HorizontalAlignment = HorizontalAlignment.Center;
+        emptyState.IsHitTestVisible = false;
+        empty.Margin = new Thickness(0, 8, 0, 0);
+        itemSurface.Children.Add(emptyState);
+        right.Children.Add(itemSurface);
+        var contentCard = Card(right, 14);
+        Grid.SetColumn(contentCard, 2);
+        columns.Children.Add(contentCard);
+
+        StyleList(categories, DockCategories.MenuText, "ManagerCategory");
+        StyleList(entries, "Kategori öğeleri", "ManagerEntry");
+        var entryStyle = new Style(typeof(ListBoxItem), entries.ItemContainerStyle);
+        entryStyle.Setters.Add(new EventSetter(LoadedEvent, new RoutedEventHandler(EntryLoaded)));
+        entries.ItemContainerStyle = entryStyle;
+        categories.SelectionChanged += (_, _) =>
+        {
+            EndEdit();
+            LoadEntries();
+        };
+        entries.SelectionChanged += (_, _) => removeEntries.IsEnabled = entries.SelectedItems.Count > 0;
         entries.MouseDoubleClick += (_, e) =>
         {
             if (Ui.Ancestor<ListBoxItem>(e.OriginalSource as DependencyObject) != null && entries.SelectedItem is EntryRow row)
@@ -72,143 +175,178 @@ sealed class CategoriesWindow : FeaturePanel
         };
         entries.Drop += (_, e) =>
         {
-            if (e.Data.GetData(DataFormats.FileDrop) is string[] paths && categories.SelectedItem is AppGroup group)
-            {
-                foreach (var path in paths) DockCategories.AddReference(group, path);
-                Save();
-                SelectCategory();
-                e.Handled = true;
-            }
+            if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths || Selected is not { } group) return;
+            AddReferences(group, paths);
+            e.Handled = true;
+        };
+        editor.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter && name.IsKeyboardFocused) { e.Handled = true; CommitEdit(); }
+            if (e.Key == Key.Escape) { e.Handled = true; EndEdit(); }
         };
         Refresh();
     }
 
-    static Button Button(string label, Action action)
+    static TextBlock CenteredGlyph(string glyph, double size)
     {
-        var button = ActionButton(label);
-        button.Margin = new Thickness(0, 8, 8, 0);
-        button.Padding = new Thickness(10, 3, 10, 3);
+        var text = Ui.Glyph(glyph, size, "Accent");
+        text.HorizontalAlignment = HorizontalAlignment.Center;
+        return text;
+    }
+
+    static void Place(DockPanel parent, UIElement child, Dock side)
+    {
+        DockPanel.SetDock(child, side);
+        parent.Children.Add(child);
+    }
+
+    static Border Card(UIElement child, double padding)
+    {
+        var border = new Border { Child = child, Padding = new Thickness(padding), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1) };
+        border.SetResourceReference(Border.BackgroundProperty, "Subtle");
+        border.SetResourceReference(Border.BorderBrushProperty, "Hairline");
+        return border;
+    }
+
+    Button Button(string label, Action action, string style = "ManagerButton", string? glyph = null)
+    {
+        var text = Localization.T(label);
+        var button = new Button { Style = (Style)FindResource(style), Content = text };
+        if (glyph != null)
+        {
+            var icon = Ui.Glyph(glyph, 12);
+            icon.Margin = new Thickness(0, 0, 6, 0);
+            button.Content = Ui.Row(icon, Ui.RawText(text, 12, "Fg", FontWeights.Medium));
+        }
+        AutomationProperties.SetName(button, text);
         button.Click += (_, _) => action();
         return button;
     }
 
-    static WrapPanel Actions(params Button[] buttons)
+    void StyleList(ListBox list, string accessibleName, string template)
     {
-        var panel = new WrapPanel();
-        foreach (var button in buttons) panel.Children.Add(button);
-        return panel;
+        list.Style = (Style)FindResource("ManagerList");
+        list.ItemContainerStyle = (Style)FindResource("ManagerRow");
+        list.ItemTemplate = (DataTemplate)FindResource(template);
+        AutomationProperties.SetName(list, Localization.T(accessibleName));
     }
 
-    static void AddBottom(DockPanel target, UIElement child)
+    static async void EntryLoaded(object sender, RoutedEventArgs e)
     {
-        DockPanel.SetDock(child, Dock.Bottom);
-        target.Children.Add(child);
+        if (sender is ListBoxItem { DataContext: EntryRow row }) await row.LoadIcon();
     }
 
-    static void StyleList(ListBox list, string accessibleName)
+    void SetStatus(string message)
     {
-        list.SetResourceReference(Control.BackgroundProperty, "Track");
-        list.SetResourceReference(Control.ForegroundProperty, "Fg");
-        list.BorderThickness = new Thickness(0);
-        list.FontSize = 13;
-        list.Padding = new Thickness(6);
-        ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
-        System.Windows.Automation.AutomationProperties.SetName(list, Localization.T(accessibleName));
+        status.Text = message;
+        status.Visibility = message.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     void Refresh(AppGroup? selected = null)
     {
         categories.ItemsSource = App.Settings.Categories.ToArray();
         categories.SelectedItem = selected ?? App.Settings.Categories.FirstOrDefault();
-        SelectCategory();
+        if (Selected == null) LoadEntries();
     }
 
-    void SelectCategory()
+    void LoadEntries()
     {
-        var selected = categories.SelectedItem as AppGroup;
-        name.Text = selected?.Name ?? "";
-        entries.ItemsSource = selected?.Items.Select(entry => new EntryRow(entry, DockCategories.ItemLabel(entry))).ToArray();
+        var group = Selected;
+        entries.ItemsSource = group?.Items.Select(path => new EntryRow(path)).ToArray();
+        title.Text = group?.Name ?? Localization.T("Kategori öğeleri");
+        count.Text = group switch
+        {
+            null => "",
+            { Items.Count: 1 } => Localization.T("1 öğe"),
+            _ => Localization.F("{0} öğe", group.Items.Count),
+        };
+        empty.Text = Localization.T(group == null ? "Önce bir kategori seçin veya oluşturun." : "Bu kategori boş.");
+        emptyState.Visibility = group?.Items.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var button in categoryActions) button.IsEnabled = group != null;
+        removeEntries.IsEnabled = false;
     }
 
-    static void Save() => App.Settings.Save();
-
-    bool ReadName(out string value, AppGroup? except = null)
+    void BeginEdit(AppGroup? group)
     {
-        value = name.Text.Trim();
+        editingGroup = group;
+        editorTitle.Text = Localization.T(group == null ? "Yeni kategori" : "Yeniden adlandır");
+        name.Text = group?.Name ?? "";
+        editor.Visibility = Visibility.Visible;
+        SetStatus("");
+        name.Focus();
+        name.SelectAll();
+    }
+
+    void EndEdit()
+    {
+        if (editor.Visibility != Visibility.Visible) return;
+        editor.Visibility = Visibility.Collapsed;
+        editingGroup = null;
+        SetStatus("");
+    }
+
+    void CommitEdit()
+    {
+        var value = name.Text.Trim();
         if (value.Length == 0)
         {
-            status.Text = Localization.T("Kategori adını yazın.");
+            SetStatus(Localization.T("Kategori adını yazın."));
             name.Focus();
-            return false;
+            return;
         }
-        foreach (var group in App.Settings.Categories)
+        if (App.Settings.Categories.Any(group => group != editingGroup && group.Name.Equals(value, StringComparison.OrdinalIgnoreCase)))
         {
-            if (group != except && group.Name.Equals(value, StringComparison.OrdinalIgnoreCase))
-            {
-                status.Text = Localization.T("Bu kategori adı zaten kullanılıyor.");
-                return false;
-            }
+            SetStatus(Localization.T("Bu kategori adı zaten kullanılıyor."));
+            name.Focus();
+            return;
         }
-        return true;
-    }
-
-    void AddCategory()
-    {
-        if (!ReadName(out var value)) return;
-        var category = new AppGroup { Name = value };
-        App.Settings.Categories.Add(category);
-        Save();
+        var category = editingGroup ?? new AppGroup();
+        category.Name = value;
+        if (editingGroup == null) App.Settings.Categories.Add(category);
+        EndEdit();
+        App.Settings.Save();
         Refresh(category);
-        status.Text = "";
     }
 
-    void RenameCategory()
+    void AddReferences(AppGroup group, IEnumerable<string> paths)
     {
-        if (categories.SelectedItem is not AppGroup selected || !ReadName(out var value, selected)) return;
-        selected.Name = value;
-        Save();
-        Refresh(selected);
-        status.Text = "";
+        foreach (var path in paths) DockCategories.AddReference(group, path);
+        App.Settings.Save();
+        LoadEntries();
     }
 
     void PickFiles()
     {
-        if (categories.SelectedItem is not AppGroup group) { status.Text = Localization.T("Önce bir kategori seçin veya oluşturun."); return; }
+        if (Selected is not { } group) return;
         var picker = new OpenFileDialog { Title = Localization.T("Dosya ekle…"), Multiselect = true };
-        if (picker.ShowDialog(this) != true) return;
-        foreach (var path in picker.FileNames) DockCategories.AddReference(group, path);
-        Save();
-        SelectCategory();
+        if (picker.ShowDialog(this) == true) AddReferences(group, picker.FileNames);
     }
 
     void PickFolder()
     {
-        if (categories.SelectedItem is not AppGroup group) { status.Text = Localization.T("Önce bir kategori seçin veya oluşturun."); return; }
+        if (Selected is not { } group) return;
         var picker = new OpenFolderDialog { Title = Localization.T("Klasör ekle…") };
-        if (picker.ShowDialog(this) != true) return;
-        DockCategories.AddReference(group, picker.FolderName);
-        Save();
-        SelectCategory();
+        if (picker.ShowDialog(this) == true) AddReferences(group, [picker.FolderName]);
     }
 
     void RemoveEntries()
     {
-        if (categories.SelectedItem is not AppGroup group) return;
+        if (Selected is not { } group) return;
         foreach (var selected in entries.SelectedItems.OfType<EntryRow>().ToArray()) group.Items.Remove(selected.Target);
-        Save();
-        SelectCategory();
+        App.Settings.Save();
+        LoadEntries();
     }
 
     void RemoveCategory()
     {
-        if (categories.SelectedItem is not AppGroup selected) return;
-        var answer = MessageBox.Show(this, Localization.F("“{0}” kategorisi kaldırılsın mı?", selected.Name),
+        if (Selected is not { } group) return;
+        var answer = MessageBox.Show(this, Localization.F("“{0}” kategorisi kaldırılsın mı?", group.Name),
             Title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
-        App.Settings.Categories.Remove(selected);
-        Save();
+        App.Settings.Categories.Remove(group);
+        App.Settings.Save();
         Refresh();
-        status.Text = "";
+        SetStatus("");
     }
 
     void Import()
@@ -220,14 +358,14 @@ sealed class CategoriesWindow : FeaturePanel
         try
         {
             var result = DockCategories.ImportPickets(App.Settings, picker.FileName);
-            Save();
+            App.Settings.Save();
             Refresh();
-            status.Text = Localization.F(DockCategories.ImportResult, result.Categories, result.Added, result.Skipped);
+            SetStatus(Localization.F(DockCategories.ImportResult, result.Categories, result.Added, result.Skipped));
         }
         catch (Exception ex)
         {
             App.Log(ex);
-            status.Text = Localization.F("Kategoriler içe aktarılamadı: {0}", ex.Message);
+            SetStatus(Localization.F("Kategoriler içe aktarılamadı: {0}", ex.Message));
         }
     }
 }

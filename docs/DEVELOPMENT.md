@@ -11,13 +11,13 @@ dotnet build src -c Release
 pwsh -File installer/build.ps1
 ```
 
-安装程序和 SHA-256 校验文件会生成在 `dist`。以下用 1.2.4 演示如何解包并运行自动检查。检查结束后，查看 `results.txt` 和同目录下生成的界面截图。
+安装程序和 SHA-256 校验文件会生成在 `dist`。以下用 1.2.5 演示如何解包并运行自动检查。检查结束后，查看 `results.txt` 和同目录下生成的界面截图。
 
 ```powershell
 $fixture = Join-Path $env:TEMP ('mei-iskele-cn-' + [guid]::NewGuid())
 $payload = Join-Path $fixture 'payload'
 $results = Join-Path $fixture 'results'
-$setup = '.\dist\IskeleCNSetup-1.2.4.exe'
+$setup = '.\dist\IskeleCNSetup-1.2.5.exe'
 $extract = Start-Process $setup -ArgumentList '--extract-test', ('"' + $payload + '"') -Wait -PassThru
 if ($extract.ExitCode -ne 0) { throw 'Could not extract the installer.' }
 $test = Start-Process (Join-Path $payload 'IskeleCN.exe') -ArgumentList '--feature-tests', ('"' + $results + '"') -Wait -PassThru

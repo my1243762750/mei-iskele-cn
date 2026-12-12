@@ -19,7 +19,7 @@ using Microsoft.Win32;
 
 static class Setup
 {
-    const string Version = "1.2.4";
+    const string Version = "1.2.5";
     const string ProductName = "Iskele-CN";
     const string ProcessName = "IskeleCN";
     const string AppExe = ProcessName + ".exe";

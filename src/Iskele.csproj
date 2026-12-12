@@ -13,7 +13,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Selected Iskele brand icon. -->
     <ApplicationIcon>Assets\Brand\iskele.ico</ApplicationIcon>
-    <Version>1.2.4</Version>
+    <Version>1.2.5</Version>
     <Product>Iskele-CN</Product>
     <Title>mei-iskele-cn</Title>
     <Description>Windows 桌面 Dock，支持简体中文、应用与文件分类、悬停放大和小组件。基于 Iskele。</Description>
