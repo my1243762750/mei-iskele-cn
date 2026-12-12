@@ -229,7 +229,7 @@ class WifiPanel : StackPanel
         var pw = new PasswordBox { BorderThickness = new Thickness(0), Background = Brushes.Transparent, FontSize = 13, VerticalContentAlignment = VerticalAlignment.Center };
         pw.SetResourceReference(Control.ForegroundProperty, "Fg");
         pw.SetResourceReference(PasswordBox.CaretBrushProperty, "Fg");
-        var go = new IconButton("", 12, 28, accent: true) { ToolTip = "Bağlan" };
+        var go = new IconButton("", 12, 28, accent: true) { ToolTip = Localization.T("Bağlan") };
         var d = new DockPanel();
         DockPanel.SetDock(go, Dock.Right);
         d.Children.Add(go);

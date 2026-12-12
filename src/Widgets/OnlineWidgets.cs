@@ -37,6 +37,7 @@ class Cached<T>
     }
     public void Ensure(bool force = false)
     {
+        if (Settings.SuspendLiveWidgetSources) return;
         if (busy) { if (force) pendingForce = true; return; }
         if (!force && DateTime.Now - at < every) return;
         busy = true; at = DateTime.Now;
@@ -203,7 +204,7 @@ class CurrencyWidget : Widget
             App.Settings.Save();
             Tick(DateTime.Now);
         };
-        ToolTip = "Tıkla: tutar ve para birimi · sağ tık: yer değiştir";
+        ToolTip = Localization.T("Tıkla: tutar ve para birimi · sağ tık: yer değiştir");
         Tick(DateTime.Now);
     }
 
@@ -326,7 +327,7 @@ class QuoteListWidget : Widget
         this.crypto = crypto;
         list.Width = F(150);
         Child = list;
-        ToolTip = crypto ? "Binance · semboller Ayarlar'dan" : "Yahoo Finance · semboller Ayarlar'dan";
+        ToolTip = Localization.F("{0} · semboller Ayarlar'dan", crypto ? "Binance" : "Yahoo Finance");
         OnClick(SettingsWindow.Open);
         Tick(DateTime.Now);
     }

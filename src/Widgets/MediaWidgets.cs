@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using System.Windows.Media.Imaging;
 using Windows.Media.Control;
 
@@ -75,7 +75,7 @@ class MediaWidget : Widget
                 Child = Ui.Row(cover, text, prev, play, next);
                 break;
         }
-        managerTask ??= Init();
+        if (!Settings.SuspendLiveWidgetSources) managerTask ??= Init();
     }
 
     // Track changes briefly remove/recreate the Windows media session.
@@ -157,7 +157,7 @@ class MediaWidget : Widget
 
     public override void Tick(DateTime now)
     {
-        if (manager == null) return;
+        if (Settings.SuspendLiveWidgetSources || manager == null) return;
         GlobalSystemMediaTransportControlsSession? s = null;
         try { s = manager.GetCurrentSession(); } catch { }
 
@@ -174,6 +174,7 @@ class MediaWidget : Widget
         if (session == null)
         {
             title.Text = Localization.T("Çalan bir şey yok");
+            ToolTip = title.Text;
             artist.Text = "";
             play.GlyphText = "";
             SetIdle(true);
@@ -219,7 +220,7 @@ class MediaWidget : Widget
             var p = await s.TryGetMediaPropertiesAsync();
             if (!ReferenceEquals(s, session)) return;
             if(TransitionActive && string.IsNullOrWhiteSpace(p.Title))return; // Loading is not an empty player.
-            title.Text = string.IsNullOrWhiteSpace(p.Title) ? "Bilinmeyen" : p.Title;
+            title.Text = string.IsNullOrWhiteSpace(p.Title) ? Localization.T("Bilinmeyen") : p.Title;
             artist.Text = string.IsNullOrWhiteSpace(p.Artist) ? AppName(s.SourceAppUserModelId) : p.Artist;
             ToolTip = $"{title.Text}\n{artist.Text}";
             ImageSource? img = null;
@@ -313,7 +314,7 @@ class VolumeWidget : Widget
         name.Cursor = Cursors.Hand;
         name.MouseLeftButtonDown += (_, e) => e.Handled = true;
         name.MouseLeftButtonUp += (_, e) => { e.Handled = true; Flyout.Show(this, SoundPanel.Build(), 340); };
-        ToolTip = "Tekerle ses ayarla · simgeye tıkla: sessiz · ada tıkla ya da sağ tıkla: çıkışlar ve uygulama sesleri";
+        ToolTip = Localization.T("Tekerle ses ayarla · simgeye tıkla: sessiz · ada tıkla ya da sağ tıkla: çıkışlar ve uygulama sesleri");
         Tick(DateTime.Now);
     }
 

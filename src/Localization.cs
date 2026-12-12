@@ -40,6 +40,64 @@ static partial class Localization
     /// <summary>Çevrilmiş biçim dizesi; değişken içeren metinler için.</summary>
     public static string F(string format, params object?[] args) => string.Format(Culture, T(format), args);
     const string Translations = """
+Sürükle: dock'u daralt / genişlet · çift tıkla: eski haline getir|Drag to resize the dock · double-click to reset
+Özelleştir|Customize
+Notlara dön|Back to notes
+Bilinmeyen|Unknown
+Tekerle ses ayarla · simgeye tıkla: sessiz · ada tıkla ya da sağ tıkla: çıkışlar ve uygulama sesleri|Scroll to adjust volume · click the icon to mute · click the name or right-click for outputs and app volume
+{0} (bulunamadı)|{0} (not found)
+Şehri değiştirmek için tıkla|Click to change city
+Klavye dili · tıkla: değiştir|Keyboard language · click to switch
+Geri dönüşüm kutusu · dosya sürükle: sil · sağ tık: boşalt|Recycle bin · drop files to delete · right-click to empty
+Bağlan|Connect
+Tıkla: tutar ve para birimi · sağ tık: yer değiştir|Click to set amount and currencies · right-click to swap
+{0} · semboller Ayarlar'dan|{0} · change symbols in Settings
+10 sn geri|Back 10 seconds
+10 sn ileri|Forward 10 seconds
+Pomodoro · sağ tık: sıfırla|Pomodoro · right-click to reset
+Tekerle süreyi ayarla · sağ tık: sıfırla|Scroll to set duration · right-click to reset
+Sağ tık: sıfırla|Right-click to reset
+Sistem tepsisi (gizli simgeler)|System tray (hidden icons)
+Uçak modu|Airplane mode
+Mobil erişim noktası|Mobile hotspot
+Ethernet (tıkla: ayarlar)|Ethernet · click for settings
+Enerji tasarrufu|Energy saver
+Enerji tasarrufu (tıkla: ayarlar)|Energy saver · click for settings
+Mikrofon (vurgulu: açık)|Microphone · highlighted when on
+Kamera|Camera
+Kamera erişimi|Camera access
+Açık / koyu tema|Light / dark theme
+Ekran görüntüsü (Win+Shift+S)|Screenshot (Win+Shift+S)
+WhatsApp bildirimleri|WhatsApp notifications
+{0} yılının %{1:0.0}'i geçti|{1:0.0}% of {0} has passed
+CPU %{0:0} · RAM {1:0.0} / {2:0.0} GB|CPU {0:0}% · RAM {1:0.0} / {2:0.0} GB
+RAM {0:0.0} / {1:0.0} GB|RAM {0:0.0} / {1:0.0} GB
+CPU %{0:0} · RAM %{1:0}|CPU {0:0}% · RAM {1:0}%
+İnternet bağlantısı var|Internet connected
+Bağlı ama internet yok|Connected without internet
+{0} · internet var|{0} · Internet connected
+{0} · bağlı ama internet yok|{0} · connected without internet
+açık, bağlı değil|On, not connected
+Wi‑Fi: {0}|Wi‑Fi: {0}
+Bluetooth: {0}|Bluetooth: {0}
+Listele|Show list
+Pil yok|No battery detected
+Pil yok — prize bağlı|No battery detected · plugged in
+Pil %{0}|Battery {0}%
+Pil %{0} · şarj oluyor|Battery {0}% · charging
+Pil %{0} · prize bağlı|Battery {0}% · plugged in
+Pil %{0} · {1} kaldı|Battery {0}% · {1} remaining
+sensör yok|No sensor detected
+Sensör: {0} · tıkla: sensör / birim|Sensor: {0} · click to change sensor or unit
+Bildirim merkezi|Notification center
+Mavi|Blue
+Mor|Purple
+Pembe|Pink
+Kırmızı|Red
+Turuncu|Orange
+Sarı|Yellow
+Yeşil|Green
+Grafit|Graphite
 Kategoriler|Categories
 Kategorileri yönet…|Manage categories…
 Kategori yönetimi|Manage categories

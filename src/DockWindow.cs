@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Media.Animation;
 
@@ -186,7 +186,7 @@ class DockWindow : Window
             {
                 Width = 9, Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)), Cursor = Cursors.SizeWE,
                 HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left,
-                ToolTip = "Sürükle: dock'u daralt / genişlet · çift tıkla: eski haline getir",
+                ToolTip = Localization.T("Sürükle: dock'u daralt / genişlet · çift tıkla: eski haline getir"),
             };
             edgeHandles.Add(h);
             double startW = 0, startX = 0;

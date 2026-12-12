@@ -22,7 +22,7 @@ static class WhatsAppNotifications
     }
     public static async Task Refresh()
     {
-        if (busy || DateTime.UtcNow - last < TimeSpan.FromSeconds(15)) return;
+        if (Settings.SuspendLiveWidgetSources || busy || DateTime.UtcNow - last < TimeSpan.FromSeconds(15)) return;
         busy = true; last = DateTime.UtcNow;
         try
         {

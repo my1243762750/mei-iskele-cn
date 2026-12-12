@@ -1,4 +1,4 @@
-﻿using System.Windows.Automation;
+using System.Windows.Automation;
 
 namespace Iskele;
 
@@ -22,7 +22,7 @@ class TrayWidget : Widget
         Width = H;
         Padding = new Thickness(0);
         Child = Ui.Glyph("", F(15));
-        ToolTip = "Sistem tepsisi (gizli simgeler)";
+        ToolTip = Localization.T("Sistem tepsisi (gizli simgeler)");
         OnClick(()=>Open(this));
     }
 

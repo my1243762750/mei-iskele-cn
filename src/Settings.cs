@@ -98,6 +98,7 @@ partial class Settings
 {
 
     internal static string? DirectoryOverride; // Isolate all test logs/state from real AppData.
+    internal static bool SuspendLiveWidgetSources; // Suppress remote lookups and asynchronous device access in the tooltip fixture.
 
     public static string Dir
     {

@@ -67,13 +67,19 @@ class TemperatureWidget : Widget
     public override void Tick(DateTime now)
     {
         var z = Thermal.Current;
-        if (z == null) { value.Text = "—"; sub.Text = "sensör yok"; return; }
+        if (z == null)
+        {
+            value.Text = "—";
+            sub.Text = Localization.T("sensör yok");
+            ToolTip = sub.Text;
+            return;
+        }
         value.Text = Thermal.Format(z.Celsius);
         SysStats.Update();
-        sub.Text = $"CPU %{SysStats.Cpu * 100:0} · RAM %{SysStats.Ram * 100:0}";
+        sub.Text = Localization.F("CPU %{0:0} · RAM %{1:0}", SysStats.Cpu * 100, SysStats.Ram * 100);
         ring.Value = Math.Clamp((z.Celsius - 30) / 70, 0, 1);   // 30–100 °C
         var a = z.Celsius >= 85 ? "Warn" : z.Celsius >= 70 ? "Accent" : "Good";
-        ToolTip = $"Sensör: {z.Name} · tıkla: sensör / birim";
+        ToolTip = Localization.F("Sensör: {0} · tıkla: sensör / birim", z.Name);
     }
 
     void Pick()
@@ -147,11 +153,11 @@ class BatteryGaugeWidget : Widget
 
     public override void Tick(DateTime now)
     {
-        var (pct, ch, has) = Power.Read();
-        gauge.Key = ch ? "Accent" : pct <= 20 ? "Warn" : "Good";
-        gauge.Value = pct / 100.0;
-        text.Text = has ? (ch ? "⚡" : "") + $"%{pct}" : "AC";
-        ToolTip = has ? $"Pil %{pct}{(ch ? " · şarj oluyor" : "")}" : "Pil yok";
+        var power = Power.Read();
+        gauge.Key = power.PluggedIn ? "Accent" : power.Percent <= 20 ? "Warn" : "Good";
+        gauge.Value = power.Percent / 100.0;
+        text.Text = power.HasBattery ? (power.Charging ? "⚡" : "") + $"{power.Percent}%" : "AC";
+        ToolTip = power.Tooltip;
     }
 }
 
@@ -178,9 +184,9 @@ class BatteryCoreWidget : Widget
 
     public override void Tick(DateTime now)
     {
-        var (pct, ch, has) = Power.Read();
-        int on = (int)Math.Ceiling(pct / 100.0 * 12);
-        string key = ch ? "Accent" : pct <= 20 ? "Warn" : "Good";
+        var power = Power.Read();
+        int on = (int)Math.Ceiling(power.Percent / 100.0 * 12);
+        string key = power.PluggedIn ? "Accent" : power.Percent <= 20 ? "Warn" : "Good";
         // hücreler soldan sağa: üst ve alt satır birlikte dolar
         for (int i = 0; i < 12; i++)
         {
@@ -188,7 +194,8 @@ class BatteryCoreWidget : Widget
             int order = col * 2 + rowIdx;
             ((Border)cells.Children[i]).SetResourceReference(BackgroundProperty, order < on ? key : "Track");
         }
-        text.Text = has ? (ch ? "⚡" : "") + $"%{pct}" : "AC";
+        text.Text = power.HasBattery ? (power.Charging ? "⚡" : "") + $"{power.Percent}%" : "AC";
+        ToolTip = power.Tooltip;
     }
 }
 
@@ -233,6 +240,13 @@ static class DoNotDisturb
 
 static class NetState
 {
+    public static string Tooltip(bool connected, bool internet, string name)
+    {
+        if (!connected) return Localization.T("Bağlantı yok");
+        if (string.IsNullOrEmpty(name)) return Localization.T(internet ? "İnternet bağlantısı var" : "Bağlı ama internet yok");
+        return Localization.F(internet ? "{0} · internet var" : "{0} · bağlı ama internet yok", name);
+    }
+
     /// <summary>Bağlantı var mı, internete çıkılabiliyor mu, ağın adı.</summary>
     public static (bool Connected, bool Internet, string Name) Read()
     {

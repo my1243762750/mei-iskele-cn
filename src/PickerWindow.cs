@@ -1,4 +1,4 @@
-﻿namespace Iskele;
+namespace Iskele;
 
 /// <summary>Widget seçici: soldaki kategoriler + arama, sağda canlı önizlemeler. Tıkla → dock'a ekle / çıkar.</summary>
 class PickerWindow : UserControl // Embedded in Settings; this is no longer a separate window.
@@ -202,7 +202,7 @@ class PickerWindow : UserControl // Embedded in Settings; this is no longer a se
         options.MouseLeftButtonDown+=(_,e)=>e.Handled=true; // Editing must not toggle the containing widget card.
         options.MouseLeftButtonUp+=(_,e)=>e.Handled=true;
         var arrow=new ToggleButton{Content=Ui.Glyph("\uE70D",11),Width=26,Height=26,Background=Brushes.Transparent,BorderThickness=new Thickness(0),
-            HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,1,1,0),ToolTip="Özelleştir"};
+            HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,1,1,0),ToolTip=Localization.T("Özelleştir")};
         arrow.Template=ArrowTemplate;
         System.Windows.Automation.AutomationProperties.SetName(arrow,info.Name+" özelleştir");
         void Expand(bool open)

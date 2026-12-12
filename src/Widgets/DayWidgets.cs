@@ -260,7 +260,7 @@ static class NotesPanel
     static UIElement ListView(Action<NoteItem> edit, Action refresh)
     {
         var p = new StackPanel();
-        var add = new IconButton("", 12, 28) { ToolTip = "Yeni not" };
+        var add = new IconButton("", 12, 28) { ToolTip = Localization.T("Yeni not") };
         add.Click += () => { var n = new NoteItem(); NotesStore.All.Add(n); edit(n); };
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         DockPanel.SetDock(add, Dock.Right);
@@ -279,9 +279,9 @@ static class NotesPanel
             foreach (var n in NotesStore.Sorted.Where(n => q.Length == 0 || n.Text.Contains(q, StringComparison.CurrentCultureIgnoreCase)))
             {
                 var note = n;
-                var pin = new IconButton(note.Pinned ? "" : "", 11, 24) { ToolTip = note.Pinned ? "Sabitlemeyi kaldır" : "Sabitle" };
+                var pin = new IconButton(note.Pinned ? "" : "", 11, 24) { ToolTip = Localization.T(note.Pinned ? "Sabitlemeyi kaldır" : "Sabitle") };
                 pin.Click += () => { note.Pinned = !note.Pinned; Notes.Save(); Fill(); };
-                var del = new IconButton("", 11, 24) { ToolTip = "Sil" };
+                var del = new IconButton("", 11, 24) { ToolTip = Localization.T("Sil") };
                 del.Click += () => { NotesStore.All.Remove(note); Notes.Save(); Fill(); };
                 var right = Ui.Row(pin, del);
                 var lines = note.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -298,7 +298,7 @@ static class NotesPanel
     static UIElement Editor(NoteItem n, Action back)
     {
         var p = new StackPanel();
-        var b = new IconButton("", 12, 28) { ToolTip = "Notlara dön" };
+        var b = new IconButton("", 12, 28) { ToolTip = Localization.T("Notlara dön") };
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         DockPanel.SetDock(b, Dock.Left);
         head.Children.Add(b);

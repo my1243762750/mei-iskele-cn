@@ -3,6 +3,66 @@ namespace Iskele;
 static partial class Localization
 {
     const string ChineseTranslations = """
+Drag to resize the dock · double-click to reset|拖动调整 Dock 宽度，双击恢复默认宽度
+Customize|自定义
+{0}: {1:0}°, {2}|{0}：{1:0}°，{2}
+Back to notes|返回便签
+Unknown|未知
+Scroll to adjust volume · click the icon to mute · click the name or right-click for outputs and app volume|滚轮调节音量，点击图标静音，点击设备名或右键管理输出设备和应用音量
+{0} (not found)|找不到 {0}
+Click to change city|点击切换城市
+Keyboard language · click to switch|输入语言，点击切换
+Recycle bin · drop files to delete · right-click to empty|回收站，拖入文件可移至回收站，右键可清空
+Connect|连接
+Click to set amount and currencies · right-click to swap|点击设置金额和币种，右键交换币种
+{0} · change symbols in Settings|{0} · 可在设置中切换代码
+Back 10 seconds|后退 10 秒
+Forward 10 seconds|前进 10 秒
+Pomodoro · right-click to reset|番茄钟，右键重置
+Scroll to set duration · right-click to reset|滚轮设置时长，右键重置
+Right-click to reset|右键重置
+System tray (hidden icons)|系统托盘（隐藏的图标）
+Airplane mode|飞行模式
+Mobile hotspot|移动热点
+Ethernet · click for settings|以太网，点击打开设置
+Energy saver|节能模式
+Energy saver · click for settings|节能模式，点击打开设置
+Microphone · highlighted when on|麦克风，开启时高亮
+Camera|摄像头
+Camera access|摄像头访问权限
+Light / dark theme|浅色 / 深色主题
+Screenshot (Win+Shift+S)|截图（Win+Shift+S）
+WhatsApp notifications|WhatsApp 通知
+{1:0.0}% of {0} has passed|{0} 年已过 {1:0.0}%
+CPU {0:0}% · RAM {1:0.0} / {2:0.0} GB|CPU {0:0}% · 内存 {1:0.0} / {2:0.0} GB
+RAM {0:0.0} / {1:0.0} GB|内存 {0:0.0} / {1:0.0} GB
+CPU {0:0}% · RAM {1:0}%|CPU {0:0}% · 内存 {1:0}%
+Internet connected|已连接互联网
+Connected without internet|已连接，无法访问互联网
+{0} · Internet connected|{0} · 已连接互联网
+{0} · connected without internet|{0} · 已连接，无法访问互联网
+On, not connected|已开启，未连接
+Wi‑Fi: {0}|Wi‑Fi：{0}
+Bluetooth: {0}|蓝牙：{0}
+Bluetooth|蓝牙
+Show list|显示列表
+No battery detected|未检测到电池
+No battery detected · plugged in|未检测到电池，正在使用外接电源
+Battery {0}%|电池 {0}%
+Battery {0}% · charging|电池 {0}% · 正在充电
+Battery {0}% · plugged in|电池 {0}% · 已接通电源
+Battery {0}% · {1} remaining|电池 {0}% · 剩余 {1}
+No sensor detected|未检测到温度传感器
+Sensor: {0} · click to change sensor or unit|传感器：{0} · 点击切换传感器或单位
+Notification center|通知中心
+Blue|蓝色
+Purple|紫色
+Pink|粉色
+Red|红色
+Orange|橙色
+Yellow|黄色
+Green|绿色
+Graphite|石墨灰
 Categories|分类
 Manage categories…|管理分类…
 Manage categories|管理分类

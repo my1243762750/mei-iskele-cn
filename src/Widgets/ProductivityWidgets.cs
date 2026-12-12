@@ -250,7 +250,7 @@ class PomodoroWidget : Widget
         play = new IconButton("", F(12), F(30), accent: true);
         play.Click += Toggle;
         Child = Ui.Row(col, skip, play);
-        ToolTip = "Pomodoro · sağ tık: sıfırla";
+        ToolTip = Localization.T("Pomodoro · sağ tık: sıfırla");
         MouseRightButtonUp += (_, e) => { e.Handled = true; running = false; focus = true; round = 1; remaining = TimeSpan.FromMinutes(FocusMin); Paint(); };
         Paint();
     }
@@ -320,7 +320,7 @@ class TimerWidget : Widget
             Paint();
         };
         Child = Ui.Row(col, play);
-        ToolTip = "Tekerle süreyi ayarla · sağ tık: sıfırla";
+        ToolTip = Localization.T("Tekerle süreyi ayarla · sağ tık: sıfırla");
         MouseWheel += (_, e) =>
         {
             if (running) return;
@@ -372,7 +372,7 @@ class StopwatchWidget : Widget
         play = new IconButton("", F(12), F(30)) { Background = Orange };
         play.Click += () => { if (sw.IsRunning) sw.Stop(); else sw.Start(); Paint(); };
         Child = Ui.Row(col, play);
-        ToolTip = "Sağ tık: sıfırla";
+        ToolTip = Localization.T("Sağ tık: sıfırla");
         MouseRightButtonUp += (_, e) => { e.Handled = true; sw.Reset(); Paint(); };
         Paint();
     }

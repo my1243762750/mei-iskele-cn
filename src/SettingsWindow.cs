@@ -1,4 +1,4 @@
-﻿namespace Iskele;
+namespace Iskele;
 
 /// <summary>Ayarlar: görünüm, dock, uygulamalar, widget verileri, genel. Değişiklikler anında uygulanır.</summary>
 class SettingsWindow : PanelWindow
@@ -500,7 +500,7 @@ class SettingsWindow : PanelWindow
             var dot = new Border
             {
                 Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Margin = new Thickness(3, 0, 3, 0),
-                Background = new SolidColorBrush(c), Cursor = Cursors.Hand, ToolTip = name, BorderBrush = Brushes.White,
+                Background = new SolidColorBrush(c), Cursor = Cursors.Hand, ToolTip = Localization.T(name), BorderBrush = Brushes.White,
                 BorderThickness = new Thickness(string.Equals(hex, S.Accent, StringComparison.OrdinalIgnoreCase) ? 2.5 : 0),
             };
             dot.MouseLeftButtonUp += (_, _) =>

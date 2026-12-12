@@ -206,7 +206,7 @@ class WindowPreview : Window
 
             var title = Ui.Text(win.Title, 12, "Fg", FontWeights.SemiBold);
             title.Margin = new Thickness(6, 0, 6, 0);
-            var close = new IconButton("", 9, 22) { ToolTip = "Pencereyi kapat" };
+            var close = new IconButton("", 9, 22) { ToolTip = Localization.T("Pencereyi kapat") };
             close.Click += () => CloseWindow(win);
             var head = new DockPanel { Margin = new Thickness(2, 0, 0, 6) };
             DockPanel.SetDock(close, Dock.Right);

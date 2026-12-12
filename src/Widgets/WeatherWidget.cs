@@ -28,6 +28,7 @@ static class WeatherService
 
     public static void Ensure()
     {
+        if (Settings.SuspendLiveWidgetSources) return;
         var city = App.Settings.WeatherCity.Trim();
         if (busy || (city == fetchedCity && DateTime.Now - fetched < TimeSpan.FromMinutes(15))) return;
         _ = Fetch(city);
@@ -128,6 +129,9 @@ class WeatherWidget : Widget
 {
     readonly TextBlock icon, temp, status, range;
 
+    internal static string FormatTooltip(string place, double temperature, int code) =>
+        Localization.F("{0}: {1:0}°, {2}", place, temperature, WeatherService.Describe(code).Text);
+
     public WeatherWidget()
     {
         icon = new TextBlock { FontFamily = new FontFamily("Segoe UI Symbol"), FontSize = F(22), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, F(8), 0) };
@@ -153,7 +157,7 @@ class WeatherWidget : Widget
             temp.Text = $"{t:0}°";
             status.Text = text;
             range.Text = Localization.F("Y:{0:0}° D:{1:0}°", WeatherService.High, WeatherService.Low);
-            ToolTip = $"{WeatherService.Place}: {t:0}°, {text}";
+            ToolTip = FormatTooltip(WeatherService.Place, t, WeatherService.Code);
         }
         else
         {

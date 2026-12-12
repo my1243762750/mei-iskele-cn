@@ -104,6 +104,7 @@ static class FeatureTests
             CheckHoverStabilityScenes(Check);
             CheckScreenTimeLocalization(output, Check);
             CheckCategoryManagerLayout(output, Check);
+            WidgetTooltipChecks.Run(Check);
         }
         catch (Exception ex) { results.Add("FAIL " + ex); }
         File.WriteAllLines(Path.Combine(output, "results.txt"), results);

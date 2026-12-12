@@ -144,7 +144,7 @@ class WorldTimeWidget : Widget
         offset = Ui.Text("", F(9.5), "FgDim");
         offset.Margin = new Thickness(F(8), F(14), 0, 0);
         Child = Ui.Row(Ui.Col(city, time), offset);
-        ToolTip = "Şehri değiştirmek için tıkla";
+        ToolTip = Localization.T("Şehri değiştirmek için tıkla");
         OnClick(Pick);
         Tick(DateTime.Now);
     }
@@ -339,10 +339,30 @@ class ProgressWidget : Widget
 
 static class Power
 {
-    public static (int Pct, bool Charging, bool HasBattery) Read()
+    internal readonly record struct Status(int Percent, bool Charging, bool HasBattery, bool PluggedIn, int SecondsLeft)
     {
-        if (!Native.GetSystemPowerStatus(out var p) || p.BatteryFlag == 128 || p.BatteryLifePercent > 100) return (100, true, false);
-        return (p.BatteryLifePercent, p.ACLineStatus == 1, true);
+        public string Tooltip => this switch
+        {
+            { HasBattery: false } => Localization.T(PluggedIn ? "Pil yok — prize bağlı" : "Pil yok"),
+            { Charging: true } => Localization.F("Pil %{0} · şarj oluyor", Percent),
+            { PluggedIn: true } => Localization.F("Pil %{0} · prize bağlı", Percent),
+            { SecondsLeft: > 0 } => Localization.F("Pil %{0} · {1} kaldı", Percent, ScreenTime.Format(SecondsLeft)),
+            _ => Localization.F("Pil %{0}", Percent),
+        };
+    }
+
+    public static Status Read()
+    {
+        if (!Native.GetSystemPowerStatus(out var power)) return new(100, false, false, false, 0);
+        return FromSystemPowerStatus(power);
+    }
+
+    internal static Status FromSystemPowerStatus(SYSTEM_POWER_STATUS power)
+    {
+        bool pluggedIn = power.ACLineStatus == 1;
+        bool hasBattery = (power.BatteryFlag & 128) == 0 && power.BatteryLifePercent <= 100;
+        return new(hasBattery ? power.BatteryLifePercent : 100, hasBattery && (power.BatteryFlag & 8) != 0, hasBattery,
+            pluggedIn, hasBattery ? power.BatteryLifeTime : 0);
     }
 }
 
@@ -364,10 +384,10 @@ class BatteryRingWidget : Widget
     }
     public override void Tick(DateTime now)
     {
-        var (pct, ch, has) = Power.Read();
-        ring.Value = pct / 100.0;
-        text.Text = has ? (ch ? "⚡" : "") + pct : "AC";
-        ToolTip = has ? $"Pil %{pct}{(ch ? " · şarj oluyor" : "")}" : "Pil yok";
+        var power = Power.Read();
+        ring.Value = power.Percent / 100.0;
+        text.Text = power.HasBattery ? (power.Charging ? "⚡" : "") + power.Percent : "AC";
+        ToolTip = power.Tooltip;
     }
 }
 
@@ -387,12 +407,13 @@ class BatteryDotsWidget : Widget
     }
     public override void Tick(DateTime now)
     {
-        var (pct, ch, has) = Power.Read();
-        int on = (int)Math.Round(pct / 5.0);
-        string key = ch ? "Accent" : pct <= 20 ? "Warn" : "Good";
+        var power = Power.Read();
+        int on = (int)Math.Round(power.Percent / 5.0);
+        string key = power.PluggedIn ? "Accent" : power.Percent <= 20 ? "Warn" : "Good";
         for (int i = 0; i < 20; i++)
             ((System.Windows.Shapes.Ellipse)dots.Children[i]).SetResourceReference(System.Windows.Shapes.Shape.FillProperty, i < on ? key : "Track");
-        text.Text = has ? $"%{pct}" : "AC";
+        text.Text = power.HasBattery ? $"{power.Percent}%" : "AC";
+        ToolTip = power.Tooltip;
     }
 }
 
@@ -476,7 +497,7 @@ class LanguageWidget : Widget
         code = Ui.Text("", F(13), "Fg", FontWeights.Bold);
         code.HorizontalAlignment = HorizontalAlignment.Center;
         Child = code;
-        ToolTip = "Klavye dili · tıkla: değiştir";
+        ToolTip = Localization.T("Klavye dili · tıkla: değiştir");
         OnClick(() => ShowDesktopWidget.Keys(0x5B, 0x20));   // Win + Space
         Tick(DateTime.Now);
     }
@@ -510,7 +531,7 @@ class ActionWidget : Widget
             Child = Ui.Row(glyph, label);
         }
         else Child = glyph;
-        ToolTip = tip;
+        ToolTip = Localization.T(tip);
         OnClick(() => { act(); Tick(DateTime.Now); });
         Tick(DateTime.Now);
     }
@@ -714,7 +735,7 @@ class RecycleBinWidget : Widget
         col.Margin = new Thickness(F(8), 0, 0, 0);
         col.MinWidth = F(60);
         Child = Ui.Row(Chip("", Color.FromRgb(0x8E, 0x8E, 0x93), H * 0.62), col);
-        ToolTip = "Geri dönüşüm kutusu · dosya sürükle: sil · sağ tık: boşalt";
+        ToolTip = Localization.T("Geri dönüşüm kutusu · dosya sürükle: sil · sağ tık: boşalt");
         OnClick(() => App.Open("shell:RecycleBinFolder"));
         ContextMenu = new ContextMenu();
         ContextMenu.Items.Add(DockWindow.Item("Aç", () => App.Open("shell:RecycleBinFolder")));

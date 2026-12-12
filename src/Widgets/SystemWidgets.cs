@@ -263,7 +263,7 @@ class YearProgressWidget : Widget
         }
         label.Text = now.ToString("d MMM", Tr.C);
         pct.Text = $"%{frac * 100:0}";
-        ToolTip = $"{now.Year} yılının %{frac * 100:0.0}'i geçti";
+        ToolTip = Localization.F("{0} yılının %{1:0.0}'i geçti", now.Year, frac * 100);
     }
 }
 
@@ -381,7 +381,7 @@ class SystemWidget : Widget
         SysStats.Update();
         cpu.Set(SysStats.Cpu);
         ram.Set(SysStats.Ram);
-        ToolTip = $"CPU %{SysStats.Cpu * 100:0} · RAM {SysStats.RamUsedGb:0.0} / {SysStats.RamTotalGb:0.0} GB";
+        ToolTip = Localization.F("CPU %{0:0} · RAM {1:0.0} / {2:0.0} GB", SysStats.Cpu * 100, SysStats.RamUsedGb, SysStats.RamTotalGb);
     }
 }
 
@@ -412,7 +412,7 @@ class RamWidget : Widget
     {
         SysStats.Update();
         ring.Set(SysStats.Ram);
-        ToolTip = $"RAM {SysStats.RamUsedGb:0.0} / {SysStats.RamTotalGb:0.0} GB";
+        ToolTip = Localization.F("RAM {0:0.0} / {1:0.0} GB", SysStats.RamUsedGb, SysStats.RamTotalGb);
     }
 }
 
@@ -441,8 +441,8 @@ class NetworkWidget : Widget
         if (now.Second % 5 == 0)
         {
             var (conn, inet, name) = NetState.Read();
-            up.Text += conn ? (inet ? "" : "  · internet yok") : "  · bağlantı yok";
-            ToolTip = !conn ? "Bağlantı yok" : inet ? $"{name} · internet var" : $"{name} · bağlı ama internet yok";
+            if (!inet) up.Text += "  · " + NetState.Tooltip(conn, inet, "");
+            ToolTip = NetState.Tooltip(conn, inet, name);
         }
     }
 }
@@ -477,24 +477,22 @@ class BatteryWidget : Widget
 
     public override void Tick(DateTime now)
     {
-        if (!Native.GetSystemPowerStatus(out var p) || p.BatteryFlag == 128 || p.BatteryLifePercent > 100)
+        var power = Power.Read();
+        ToolTip = power.Tooltip;
+        if (!power.HasBattery)
         {
             text.Text = "AC";
             fill.Height = H;
             fill.Background = new SolidColorBrush(Color.FromRgb(0x2F, 0x8C, 0xFF));
             ((Border)Child).Background = fill.Background;
-            ToolTip = "Pil yok — prize bağlı";
             return;
         }
-        int pct = p.BatteryLifePercent;
-        bool charging = p.ACLineStatus == 1;
-        var c = charging ? Color.FromRgb(0x2F, 0x8C, 0xFF) : pct <= 20 ? Color.FromRgb(0xFF, 0x45, 0x3A) : Color.FromRgb(0x30, 0xB8, 0x50);
+        int pct = power.Percent;
+        var c = power.PluggedIn ? Color.FromRgb(0x2F, 0x8C, 0xFF) : pct <= 20 ? Color.FromRgb(0xFF, 0x45, 0x3A) : Color.FromRgb(0x30, 0xB8, 0x50);
         fill.Background = new SolidColorBrush(c);
         ((Border)Child).Background = new SolidColorBrush(Color.FromArgb(90, c.R, c.G, c.B));
         fill.Height = H * pct / 100.0;
-        text.Text = (charging ? "⚡" : "") + pct;
-        string left = p.BatteryLifeTime > 0 ? $" · {p.BatteryLifeTime / 3600} sa {p.BatteryLifeTime % 3600 / 60} dk kaldı" : "";
-        ToolTip = $"Pil %{pct}" + (charging ? " · şarj oluyor" : left);
+        text.Text = (power.Charging ? "⚡" : "") + pct;
     }
 }
 
@@ -543,7 +541,7 @@ class ShowDesktopWidget : Widget
         Width = H;
         Padding = new Thickness(0);
         Child = Ui.Glyph("\uE7F4", F(17));
-        ToolTip = "Masaüstünü göster";
+        ToolTip = Localization.T("Masaüstünü göster");
         OnClick(() => Keys(0x5B, 0x44));   // Win + D
     }
 
@@ -561,7 +559,7 @@ class NotificationsWidget : Widget
         Width = H;
         Padding = new Thickness(0);
         Child = Ui.Glyph("\uEA8F", F(17));
-        ToolTip = "Bildirim merkezi";
+        ToolTip = Localization.T("Bildirim merkezi");
         OnClick(() => ShowDesktopWidget.Keys(0x5B, 0x4E));   // Win + N
     }
 }
@@ -592,7 +590,7 @@ class QuickTogglesWidget : Widget
             var arrow = new IconButton("\uE76C", Math.Round(10 * s), h * 0.8);
             // ok: Ayarlar'a gitmek yerine bağlanılabilecek ağları / cihazları listele
             arrow.Click += () => Flyout.Show(this, panel(), 340);
-            arrow.ToolTip = "Listele";
+            arrow.ToolTip = Localization.T("Listele");
             Child = Ui.Row(iconHost, line, arrow);
             SetOn(false);
         }
@@ -634,7 +632,7 @@ class QuickTogglesWidget : Widget
 
     static async Task Load()
     {
-        if (loaded || loading) return;
+        if (Settings.SuspendLiveWidgetSources || loaded || loading) return;
         loading = true;
         try
         {
@@ -667,9 +665,21 @@ class QuickTogglesWidget : Widget
         wifiSeg.SetOn(wifi?.State == RadioState.On);
         btSeg.SetOn(bt?.State == RadioState.On);
         var net = NetState.Read();
-        wifiSeg.ToolTip = wifi == null ? "Wi‑Fi" : $"Wi‑Fi: {(wifi.State == RadioState.On ? (net.Connected ? (net.Internet ? $"{net.Name} · internet var" : $"{net.Name} · internet yok") : "açık, bağlı değil") : "kapalı")}";
-        btSeg.ToolTip = bt == null ? "Bluetooth" : $"Bluetooth: {(bt.State == RadioState.On ? "açık" : "kapalı")}";
+        wifiSeg.ToolTip = WifiTooltip(wifi == null ? null : wifi.State == RadioState.On, net);
+        btSeg.ToolTip = BluetoothTooltip(bt == null ? null : bt.State == RadioState.On);
     }
+
+    internal static string WifiTooltip(bool? on, (bool Connected, bool Internet, string Name) network) => on switch
+    {
+        null => "Wi‑Fi",
+        false => Localization.F("Wi‑Fi: {0}", Localization.T("Kapalı")),
+        true => Localization.F("Wi‑Fi: {0}", network.Connected
+            ? NetState.Tooltip(true, network.Internet, network.Name)
+            : Localization.T("açık, bağlı değil")),
+    };
+
+    internal static string BluetoothTooltip(bool? on) =>
+        on.HasValue ? Localization.F("Bluetooth: {0}", Localization.T(on.Value ? "Açık" : "Kapalı")) : Localization.T("Bluetooth");
 }
 
 /// <summary>Saate / tarihe tıklama: Iskele takvimi ya da Windows'un bildirim + takvim paneli (Win+N).</summary>

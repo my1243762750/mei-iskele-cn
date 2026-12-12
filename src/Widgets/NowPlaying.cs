@@ -1,4 +1,4 @@
-﻿using System.Windows.Media.Imaging;
+using System.Windows.Media.Imaging;
 using Windows.Media.Control;
 
 namespace Iskele;
@@ -21,11 +21,11 @@ static class NowPlayingPanel
         DockPanel.SetDock(tLen, Dock.Right);
         times.Children.Add(tLen); times.Children.Add(tPos);
 
-        var back = new IconButton("", 15, 40) { ToolTip = "10 sn geri" };
+        var back = new IconButton("", 15, 40) { ToolTip = Localization.T("10 sn geri") };
         var prev = new IconButton("", 17, 44);
         var play = new IconButton("", 20, 56, accent: true);
         var next = new IconButton("", 17, 44);
-        var fwd = new IconButton("", 15, 40) { ToolTip = "10 sn ileri" };
+        var fwd = new IconButton("", 15, 40) { ToolTip = Localization.T("10 sn ileri") };
         var row = Ui.Row(back, prev, play, next, fwd);
         row.HorizontalAlignment = HorizontalAlignment.Center;
         row.Margin = new Thickness(0, 8, 0, 0);

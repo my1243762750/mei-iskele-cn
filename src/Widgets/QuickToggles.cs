@@ -18,7 +18,7 @@ class QuickButton : Border
         CornerRadius = new CornerRadius(size / 2);
         BorderThickness = new Thickness(1);
         Cursor = Cursors.Hand;
-        ToolTip = tip;
+        ToolTip = Localization.T(tip);
         glyph = Ui.Glyph(g, Math.Round(size * 0.42));
         Child = glyph;
         MouseLeftButtonDown += (_, e) => e.Handled = true;

@@ -447,7 +447,7 @@ partial class AppsWidget : Widget
         tile.MouseLeftButtonUp += (_, e) => { e.Handled = true; Native.PressWinKey(); };
         // sağ tık: Windows'un hızlı menüsü (Win+X)
         tile.MouseRightButtonUp += (_, e) => { e.Handled = true; ShowDesktopWidget.Keys(0x5B, 0x58); };
-        tile.ToolTip = "Başlat · sağ tık: hızlı menü";
+        tile.ToolTip = Localization.T("Başlat · sağ tık: hızlı menü");
         return tile;
     }
 

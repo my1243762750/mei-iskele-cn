@@ -32,7 +32,7 @@ class LaunchWidget : Widget
         name.Margin = new Thickness(F(8), 0, 0, 0);
         Padding = new Thickness(F(6), 0, F(12), 0);
         Child = Ui.Row(icon, name);
-        ToolTip = exists ? path : path + " (bulunamadı)";
+        ToolTip = exists ? path : Localization.F("{0} (bulunamadı)", path);
         OnClick(() => { if (File.Exists(path) || Directory.Exists(path)) App.Open(path); });
 
         if (Directory.Exists(path))
