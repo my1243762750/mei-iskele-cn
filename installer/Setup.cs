@@ -31,6 +31,7 @@ static class Setup
     static string Root { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", ProductName); } }
     static string DataDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductName); } }
     static string StartMenuLink { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), ProductName + ".lnk"); } }
+    static string DesktopLink { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), ProductName + ".lnk"); } }
 
     // Installer language is selectable; remember it for uninstall.
     static string Language = "zh-CN";
@@ -381,6 +382,7 @@ static class Setup
             else if (activated)
             {
                 File.Delete(StartMenuLink);
+                File.Delete(DesktopLink);
                 Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
             }
             throw;
@@ -392,14 +394,8 @@ static class Setup
     static void RegisterInstall()
     {
         string setup = Path.Combine(Root, SetupExe);
-
-        Type shellType = Type.GetTypeFromProgID("WScript.Shell");
-        object shell = Activator.CreateInstance(shellType);
-        object link = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { StartMenuLink });
-        link.GetType().InvokeMember("TargetPath", BindingFlags.SetProperty, null, link, new object[] { Path.Combine(Root, AppExe) });
-        link.GetType().InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, link, new object[] { Root });
-        link.GetType().InvokeMember("Description", BindingFlags.SetProperty, null, link, new object[] { "Iskele dock" });
-        link.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
+        CreateShortcut(StartMenuLink);
+        CreateShortcut(DesktopLink);
 
         using (var key = Registry.CurrentUser.CreateSubKey(UninstallKey))
         {
@@ -413,6 +409,29 @@ static class Setup
             key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             key.SetValue("EstimatedSize", (int)(DirectorySize(Root) / 1024), RegistryValueKind.DWord);
             key.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd"));
+        }
+    }
+
+    static void CreateShortcut(string path)
+    {
+        Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+        object shell = Activator.CreateInstance(shellType);
+        object link = null;
+        try
+        {
+            link = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
+            Type linkType = link.GetType();
+            string exe = Path.Combine(Root, AppExe);
+            linkType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, link, new object[] { exe });
+            linkType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, link, new object[] { Root });
+            linkType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, link, new object[] { exe + ",0" });
+            linkType.InvokeMember("Description", BindingFlags.SetProperty, null, link, new object[] { ProductName + " Dock" });
+            linkType.InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
+        }
+        finally
+        {
+            if (link != null) System.Runtime.InteropServices.Marshal.FinalReleaseComObject(link);
+            System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell);
         }
     }
 
@@ -469,6 +488,7 @@ static class Setup
         RestoreTaskbarIfNeeded(canonical);
         Directory.Delete(canonical, true);
         if (File.Exists(StartMenuLink)) File.Delete(StartMenuLink);
+        if (File.Exists(DesktopLink)) File.Delete(DesktopLink);
         Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
         using (var run = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
         {
